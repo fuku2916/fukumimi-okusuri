@@ -103,6 +103,28 @@ const nAll=D.list.length, nVer=D.list.filter(byName).length, nCls=D.list.filter(
 $('src').innerHTML=`もと：院内マニュアル「手術前に休む薬のリスト」（${esc(String(D.date).replace(/^(\d{4})-0?(\d+)-0?(\d+)$/,'$1年$2月$3日'))} 作成）。一般名でまとめて、${nAll}個あります。<br><span class="vbadge" style="cursor:default">確認済み</span> は、公的な病院などの休薬の表にも載っている薬です（${nVer}個）。押すと、どの機関の表で確かめたかが出ます。<br><span class="vbadge cls" style="cursor:default">種類で確認</span> は、薬の名前は載っていませんが、薬の種類として書いてあった薬です（${nCls}個）。`;
 if(D.asks&&D.asks.length&&location.search.indexOf('q=1')>=0) $('asks').innerHTML=`<div class="qbox"><b>医師に確かめたいこと（${D.asks.length}）</b><ol>${D.asks.map(a=>'<li>'+esc(a)+'</li>').join('')}</ol></div>`;
 $('f').addEventListener('input',draw); draw();
+// 「お薬をまとめて調べる」から来たとき（?go=薬の名前）：その薬の行まで進めて、目立たせる（2026-12-07 院長の指示）
+(function(){
+  const go=new URLSearchParams(location.search).get('go'); if(!go) return;
+  const toks=go.split('、').map(t=>norm(t.replace(/[（(].*$/,''))).filter(t=>t.length>=2); if(!toks.length) return;
+  let best=0, bi=-1;
+  SHOWN.forEach((e,i)=>{ const g=norm(e.gen), bs=[]; e.rules.forEach(x=>x.brands.forEach(b=>bs.push(norm(b.n))));
+    toks.forEach((t,ti)=>{ let s=0;
+      if(t===g||bs.indexOf(t)>=0) s=3;                                                   // 名前が、ぴったり同じ
+      else if(g.length>=3&&(t.indexOf(g)>=0||g.indexOf(t)>=0)) s=2;                      // 一般名を、ふくむ
+      else if(bs.some(b=>b.length>=3&&(b.indexOf(t)>=0||t.indexOf(b)>=0))) s=1;          // 商品名を、ふくむ
+      const sc=s*10+(toks.length-ti)/toks.length;                                        // 前に書いた名前を、優先する
+      if(s&&sc>best){ best=sc; bi=i; } }); });
+  if(bi<0) return;
+  const el=$('list').querySelectorAll('.kd')[bi]; if(!el) return;
+  el.style.boxShadow='0 0 0 4px #1F5F3F';
+  el.insertAdjacentHTML('afterbegin','<div style="font-weight:800;color:#1F5F3F;margin-bottom:6px">▼ 調べたお薬は、この行です</div>');
+  const jump=()=>{ const top=document.querySelector('.top'); el.style.scrollMarginTop=((top?top.offsetHeight:0)+12)+'px'; el.scrollIntoView(); };
+  requestAnimationFrame(jump); setTimeout(jump,300);
+})();
+// 「← もどる」：調べた結果の画面から来たときは、その画面に戻る（結果を残す）
+(function(){ const b=document.querySelector('.top a.back'); if(!b) return;
+  b.addEventListener('click',ev=>{ try{ if(document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1){ ev.preventDefault(); history.back(); } }catch(e){} }); })();
 </script>
 <script>TOOLDATA.load([{n:'kyuyaku-list.js',v:12}]);</script>
 </body></html>

@@ -243,7 +243,7 @@ function card(r,idx){
       if(kd!=='ok'&&x.r&&x.r!=='—') h+=`<div class="say">休まないと心配なこと：<b>${esc(x.r)}</b>${WHY(x.r)}</div>`;
       // 一覧のどの行に当たったかは、よりどころ。ふだんは、たたんでおく（2026-12-07 院長の指示）
       const gname=x.g&&x.g!=='—'?x.g.replace(/[（(]\d{4}年\d+月に追加[）)]/g,''):'';
-      h+=`<details><summary>出典</summary><div class="why">・<a href="kyuyaku-ichiran.html">当院の休薬の一覧</a>の「${esc(gname||x.n)}」の行に、当たります。${gname?'<br>　この行のお薬：'+esc(x.n):''}${kd==='ask'&&!/^処方元/.test(x.p)&&!/^医師の指示$/.test(x.p.trim())?'<br>　一覧の書き方：'+esc(x.p):''}</div>${(x.ref||[]).map(t=>`<div class="why">・${esc(t)}</div>`).join('')}</details>`; });
+      h+=`<details><summary>出典</summary><div class="why">・<a href="kyuyaku-ichiran.html?go=${encodeURIComponent([x.n,r.raw,(r.ing||[])[0]||'',gname].filter(Boolean).join('、'))}">当院の休薬の一覧</a>の「${esc(gname||x.n)}」の行に、当たります。${gname?'<br>　この行のお薬：'+esc(x.n):''}${kd==='ask'&&!/^処方元/.test(x.p)&&!/^医師の指示$/.test(x.p.trim())?'<br>　一覧の書き方：'+esc(x.p):''}</div>${(x.ref||[]).map(t=>`<div class="why">・${esc(t)}</div>`).join('')}</details>`; });
     if(r.by==='cls') h+=`<div class="match">※名前では見つからず、同じ種類の薬の行を出しています。</div>`;
     if(r.by==='ing') h+=`<div class="match">※名前では見つからず、同じ成分の薬の行を出しています。</div>`;
     if(sg.length) h+=`<div class="why">添付文書の記述（${esc(sg[0].s)}）：「${esc(sg[0].t)}」（${esc(sg[0].b)}、${esc(sg[0].r)}改訂）</div>`;
