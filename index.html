@@ -77,6 +77,13 @@ h3.sub{font-size:16px;margin:12px 2px 6px;color:#3b4350}
 </head><body>
 <div class="top"><a class="back" data-top href="../fukumimi-portal/">← トップへ</a><h1>お薬をまとめて調べる</h1></div>
 <div class="wrap">
+  <p id="pmdalog" class="note" style="font-size:13px"></p>
+<script>
+/* PMDA のデータを更新した記録。月ごとの更新のたびに、いちばん上に1行足す。d=本番を更新した日、src=PMDA の一括データの日付 */
+var PMDA_LOG=[{d:'2026-12-07',src:'2026-12-01'}];
+(function(){var j=function(s){var m=String(s).match(/^(\d{4})-0?(\d+)-0?(\d+)$/);return m?m[1]+'年'+m[2]+'月'+m[3]+'日':s},x=PMDA_LOG[0];
+document.getElementById('pmdalog').textContent=j(x.d)+'に、PMDA のデータを更新しました（PMDA の '+j(x.src)+' のデータ）';})();
+</script>
   <div class="warnbox">休む・休まないを決めるのは、医師です。ここは、調べるための道具です。<b>患者さんの名前は、入れないでください。</b></div>
   <p class="note">お薬の名前を、<b>1行に1つ</b>入れます。お薬手帳の文字を、まとめて貼りつけてもかまいません。「錠」「mg」などは、付いていても、無くてもかまいません。</p>
   <p class="note"><a href="kyuyaku-ichiran.html" style="display:inline-block;background:#fff;border-radius:12px;padding:8px 12px;text-decoration:none;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)">📋 手術の前に、当院で休む薬の一覧を見る</a></p>
