@@ -12,6 +12,13 @@ textarea#q{width:100%;min-height:150px;font:inherit;font-size:19px;line-height:1
 .sug{display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px;margin:0 0 8px;height:96px;overflow:auto}.sug:empty::before{content:'文字を打つと、ここに候補が出ます。';color:#7a8a80;font-size:14px}
 .sug button{font:inherit;font-size:16px;border:0;border-radius:12px;padding:8px 12px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .btns{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin:10px 0}
+.yhb{font-size:15px;line-height:1.7;color:var(--ink);margin-top:6px}
+.yht{overflow-x:auto}
+.yht p{margin:0 0 6px}.yht h5{margin:10px 0 2px;font-size:15px;font-weight:800}.yht h5:first-child{margin-top:0}
+.yht div{margin-left:12px}.yht ul{margin:0 0 6px;padding-left:20px}
+.yht table{border-collapse:collapse;margin:4px 0 8px;font-size:14px;min-width:100%}
+.yht td{border:1px solid #cfd6d1;padding:5px 7px;vertical-align:top}.yht td p:last-child{margin-bottom:0}
+.yht .cut{color:#666;font-size:14px}
 .acts{display:flex;gap:6px;margin:8px 0 0}
 .acts .ab,.acts2 .ab{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:52px;font:inherit;font-size:16px;font-weight:800;border:0;border-radius:14px;padding:8px 4px;background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12);text-decoration:none;cursor:pointer;white-space:nowrap}
 .acts .ab.go{background:var(--ink);color:#fff;font-size:18px}
@@ -87,7 +94,7 @@ h3.sub{font-size:16px;margin:12px 2px 6px;color:#3b4350}
   <div id="ocrmsg"></div>
   <div id="out"></div>
 </div>
-<script src="gate.js?v=1"></script>
+<script src="gate.js?v=2"></script>
 <script type="text/plain" id="main-code">
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -224,9 +231,27 @@ function kounoHtml(r){
   const m=list[0], yj=m[1]; let h='';
   if(typeof KOUNO!=='undefined'){ const e=KOUNO.y[yj]||KOUNO.y8[yj.slice(0,8)];
     if(e) h+=`<details><summary>効能・効果（添付文書）</summary><div class="why" style="color:var(--ink);line-height:1.7">${esc(KOUNO.t[e[0]]).replace(/\n/g,'<br>')}</div><div class="why" style="margin-top:6px">「${esc(m[0])}」の効能です。添付文書の「効能又は効果」の文のままです（${esc(e[1])}、${esc(e[2])}改訂。PMDA の一括ダウンロード ${esc(KOUNO.date)}版）。長い文は、先頭だけを出しています。規格（mg など）や会社によって、ちがうことがあります。</div></details>`; }
+  h+=`<details class="yh" data-yj="${yj}" data-nm="${esc(m[0])}"><summary>用法・用量（添付文書）</summary><div class="yhb">読みこんでいます…</div></details>`;
   const btn='display:inline-block;background:var(--bg);border-radius:12px;padding:8px 12px;margin:4px 6px 0 0;text-decoration:none;color:var(--ink);font-weight:700';
   h+=`<div class="why" style="margin-top:8px">📄 添付文書を見る（PMDA のサイトが開きます）<br>${list.map(x=>`<a href="https://www.pmda.go.jp/PmdaSearch/rdSearch/02/${x[1]}?user=1" target="_blank" rel="noopener" style="${btn}">${esc(x[0])}</a>`).join('')}</div>`;
   return h; }
+// 用法・用量：開いたときにだけ、データを読む（大きいので、はじめには読まない）
+let YH_WAIT=null;
+function youhouFill(d){
+  const box=d.querySelector('.yhb'), yj=d.dataset.yj, nm=d.dataset.nm;
+  if(typeof YOUHOU==='undefined'){ box.innerHTML='⚠️ 読みこめませんでした。電波のよい所で、もう一度開いてください。下の「添付文書を見る」でも読めます。'; d.dataset.ok=''; return; }
+  const e=YOUHOU.y[yj]||YOUHOU.y8[yj.slice(0,8)];
+  if(!e){ box.innerHTML='この製品の用法・用量は、データにありません。下の「添付文書を見る」で確かめてください。'; return; }
+  // 中身は、院内の道具（make_youhou.py）が添付文書から作ったHTML。文は、添付文書のまま
+  box.innerHTML=`<div class="yht">${YOUHOU.t[e[0]]}</div><div class="why" style="margin-top:6px">「${esc(nm)}」の用法・用量です。添付文書の「用法及び用量」の文のままです（${esc(e[1])}、${esc(e[2])}改訂。PMDA の一括ダウンロード ${esc(YOUHOU.date)}版）。項目の番号（6.1 など）と図、ほかの項目への参照は、出していません。規格（mg など）や会社によって、ちがうことがあります。</div>`;
+}
+document.addEventListener('toggle',ev=>{
+  const d=ev.target; if(!d.classList||!d.classList.contains('yh')||!d.open||d.dataset.ok) return;
+  d.dataset.ok='1';
+  if(typeof YOUHOU!=='undefined'){ youhouFill(d); return; }
+  if(!YH_WAIT) YH_WAIT=TOOLDATA.more([{n:'youhou-data.js',v:1}]);
+  YH_WAIT.then(()=>{ if(typeof YOUHOU==='undefined') YH_WAIT=null; youhouFill(d); });
+},true);
 function card(r,idx){
   let cls='none', head='';
   const sg=surgOf(r), kc=kclsOf(r);
@@ -726,5 +751,5 @@ if(/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.use
   if(t.trim()){ $('q').value=t; $('txt2').click(); } })();
 $('clr').onclick=()=>{ $('q').value=''; $('out').innerHTML=''; $('sug').innerHTML=''; OCI=[]; dropPhotos(); $('ocrmsg').innerHTML=''; $('q').focus(); };
 </script>
-<script>TOOLDATA.load([{n:'kusuri-data.js',v:10},{n:'kinki-data.js',v:2},{n:'chui-data.js',v:3},{n:'surg-data.js',v:2},{n:'class-data.js',v:5},{n:'kampo-num.js',v:1},{n:'kouno-data.js',v:1}]);</script>
+<script>TOOLDATA.load([{n:'kusuri-data.js',v:10},{n:'kinki-data.js',v:2},{n:'chui-data.js',v:3},{n:'surg-data.js',v:2},{n:'class-data.js',v:5},{n:'kampo-num.js',v:1},{n:'kouno-data.js',v:2}]);</script>
 </body></html>

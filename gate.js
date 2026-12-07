@@ -42,6 +42,21 @@ window.TOOLDATA=(function(){
   // 「← もどる」など、トップページへ戻るリンク（data-top の付いたもの）に、行き先を入れる
   function wireTop(){ document.querySelectorAll('a[data-top]').forEach(a=>{ a.href=TOP; }); }
 
+  let st=null;   // ログインのあとの、つなぎ先と、その人の番号
+  async function one(f){
+    const key=st.uid+'|'+f.n; let c=await cget(key);
+    if(!c||c.v!==f.v){
+      // 入れ物の決まりで、「今も在籍しているスタッフ」だけが読める。退職した人は、ここで読めなくなる
+      const r=await st.db.storage.from(BUCKET).download(f.n);
+      if(r.error) throw new Error(f.n+'：'+(r.error.message||'読みこめませんでした'));
+      c={v:f.v,t:await r.data.text()}; cput(key,c);
+    }
+    addText(c.t);
+  }
+  // あとから足すデータ（用法・用量など。開いたときにだけ読む）。load のあとで呼ぶ。読めたら true
+  async function more(files){
+    try{ for(const f of files){ if(LOCAL) await addSrc(f.n+'?v='+f.v); else{ if(!st) return false; await one(f); } } return true; }catch(e){ return false; }
+  }
   async function load(files){
     wireTop();
     try{
@@ -56,22 +71,13 @@ window.TOOLDATA=(function(){
         const db=supabase.createClient(SB_URL,SB_KEY);
         const ses=(await db.auth.getSession()).data.session;
         if(!ses){ cdrop(); askLogin(); return false; }
-        const uid=ses.user.id;
-        for(const f of files){
-          const key=uid+'|'+f.n; let c=await cget(key);
-          if(!c||c.v!==f.v){
-            // 入れ物の決まりで、「今も在籍しているスタッフ」だけが読める。退職した人は、ここで読めなくなる
-            const r=await db.storage.from(BUCKET).download(f.n);
-            if(r.error) throw new Error(f.n+'：'+(r.error.message||'読みこめませんでした'));
-            c={v:f.v,t:await r.data.text()}; cput(key,c);
-          }
-          addText(c.t);
-        }
+        st={db,uid:ses.user.id};
+        for(const f of files) await one(f);
         say(null);
       }
       const m=document.getElementById('main-code'); if(m) addText(m.textContent);
       return true;
     }catch(e){ say('⚠️ データを読みこめませんでした。電波のよい所で、もう一度開いてください。<br><small>'+String(e.message||e).replace(/</g,'&lt;')+'</small>'); return false; }
   }
-  return {load,LOCAL,TOP};
+  return {load,more,LOCAL,TOP};
 })();
