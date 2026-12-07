@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>お薬をまとめて調べる</title>
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 <style>
 .note{font-size:14px;color:var(--sub);line-height:1.6;margin:0 2px 10px}
 .warnbox{background:#FFF7E6;border:2px solid #F5C266;border-radius:14px;padding:10px 12px;font-size:15px;line-height:1.6;margin:0 0 10px}
@@ -32,6 +32,12 @@ textarea#q{width:100%;min-height:150px;font:inherit;font-size:19px;line-height:1
 .sum div{background:#fff;border-radius:14px;padding:10px 10px;font-size:14px;font-weight:800;white-space:nowrap;line-height:1.3;display:flex;align-items:center;justify-content:space-between}
 .sum b{font-size:26px;margin-left:4px}
 .sum2{margin-top:-4px}
+/* パソコンなど、幅の広い画面では、ウィンドウの幅に合わせて広げる（2026-12-07 院長の案） */
+@media(min-width:720px){
+  .sum{grid-template-columns:repeat(3,minmax(0,1fr))}.sum.sum2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .acts .ab{flex:0 1 220px}.acts .ab.go{margin-left:auto}
+  textarea#q{min-height:190px}
+}
 .sum2 a{background:#fff;border-radius:14px;padding:8px 10px;font-size:14px;font-weight:800;line-height:1.3;display:flex;align-items:center;justify-content:space-between;text-decoration:none;color:#4b5560;border:2px solid #d5dbe1}
 .sum2 a small{display:block;font-size:11px;font-weight:400;color:var(--sub)}
 .sum2 a.on-kin{color:#fff;background:#c0262b;border-color:#c0262b}.sum2 a.on-chu{color:#5b3a00;background:#fde68a;border-color:#f59e0b}
@@ -94,11 +100,13 @@ document.getElementById('pmdalog').textContent=j(x.d)+'に、PMDA のデータ�
   <div class="acts">
     <button class="ab" id="cam">📷 写真撮影</button>
     <a class="ab" id="scbtn" href="#" style="display:none">📷 写真撮影</a>
+    <button class="ab" id="scr" style="display:none">🖥 画面撮影</button>
     <button class="ab" id="txt2">薬品名抽出</button>
     <button class="ab go" id="go">調べる</button>
   </div>
   <div class="acts2"><button class="ab clr" id="clr">消す</button><span>写真は、残しません。</span></div>
-  <details class="note" style="margin-top:6px"><summary>iPhone・iPad で、カメラから文字を入れる方法</summary>上の入力欄を、長く押します。「テキストをスキャン」を押します。カメラを手帳や画面に向けて、「入力」を押します。そのあと、「薬品名抽出」を押します。写真は、残りません。</details>
+  <details class="note" id="scrhelp" style="margin-top:6px;display:none"><summary>パソコンで、画面を写して読む方法</summary>①「画面撮影」を押します。②「ウィンドウ」を選び、お薬が出ている画面（マイナ保険証の PDF など）を選んで、「共有」を押します。③ 読めたお薬が、下にならびます。④ PDF を次のページにして、「もう1枚写す」を押します。何枚でも写せます。⑤ 終わったら、「確定して調べる」を押します。写した絵は、このパソコンの中だけで読みます。どこにも送りません。確定すると捨てます。</details>
+  <details class="note" id="iphelp" style="margin-top:6px"><summary>iPhone・iPad で、カメラから文字を入れる方法</summary>上の入力欄を、長く押します。「テキストをスキャン」を押します。カメラを手帳や画面に向けて、「入力」を押します。そのあと、「薬品名抽出」を押します。写真は、残りません。</details>
   <input type="file" id="camf" accept="image/*" capture="environment" hidden>
   <div id="ocrprog" aria-live="polite"></div>
   <div id="ocrmsg"></div>
@@ -624,22 +632,22 @@ async function macOcr(blob){ if(MACOCR===false) return null;
     if(!r.ok){ if(r.status===404||r.status===405||r.status===501) MACOCR=false; return null; }
     const j=await r.json(); if(!j||!Array.isArray(j.lines)) return null; MACOCR=true; return j.lines.map(x=>String(x).trim()).filter(Boolean); }
   catch(e){ return null; } finally{ clearTimeout(tm); } }
-async function ocrRead(src){
+async function ocrRead(src,scr){
   progStart(); const t0=Date.now();
   try{ PROG.set('写真を、読みやすい大きさにしています');
   // 大きすぎる写真は、小さくしてから読む。もとの写真は持たない
-  const bmp=await createImageBitmap(src), sc=Math.min(1,2200/Math.max(bmp.width,bmp.height));
+  const bmp=await createImageBitmap(src), big=Math.max(bmp.width,bmp.height), sc=scr?Math.min(3,4200/big):Math.min(1,2200/big); // 画面を写した絵は、字が小さいので、2倍にしてから読む
   const cv=document.createElement('canvas'); cv.width=Math.round(bmp.width*sc); cv.height=Math.round(bmp.height*sc); cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height); if(bmp.close) bmp.close();
   let lines=[];
   try{ const b=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',0.85));
     PROG.set('院内の Mac で、写真の字を読んでいます'); const ml=b?await macOcr(b):null;
     if(ml) lines=ml;
-    else{ PROG.set('読み取りの用意をしています'); const w=await ocrWorker(); PROG.set('写真の字を、読んでいます'); const r=await w.recognize(cv); lines=(r.data.text||'').split(/\n+/).map(x=>x.trim()).filter(Boolean); }
+    else{ PROG.set('読み取りの用意をしています'); const w=await ocrWorker(); await w.setParameters({tessedit_pageseg_mode:scr?'3':'6'}); /* 画面を写した絵は、表の線があるので、配置を自動で見分ける読み方（3）にする。写真は、もとのまま（6） */ PROG.set(scr?'画面の字を、読んでいます':'写真の字を、読んでいます'); const r=await w.recognize(cv); lines=(r.data.text||'').split(/\n+/).map(x=>x.trim()).filter(Boolean); }
     if(b) OCP.push(URL.createObjectURL(b)); } // 見くらべ用。確定したら捨てる
   finally{ cv.width=cv.height=0; }
   PROG.set('台帳と、照らし合わせています'); await new Promise(r=>setTimeout(r,30));
   const n=readLines(lines); progEnd();
-  drawChk(n?'':'この写真からは、お薬の名前を読めませんでした。明るい所で、まっすぐ、近づけて写してください。');
+  drawChk(n?'':scr?'この画面からは、お薬の名前を読めませんでした。お薬の名前が出ている画面を選んで、字を大きく表示してから、もう一度写してください。':'この写真からは、お薬の名前を読めませんでした。明るい所で、まっすぐ、近づけて写してください。');
   return {lines,items:OCI.slice(),sec:(Date.now()-t0)/1000};
   }finally{ progEnd(); }
 }
@@ -683,11 +691,31 @@ $('ocrmsg').addEventListener('click',e=>{ const b=e.target.closest('[data-act]')
   else if(act==='fix'){ const v=row.querySelector('input').value.trim(); if(v){ setName(d,v); drawChk(); } }
   else if(act==='addpick'){ const v=b.dataset.c; addItem({read:v,name:v,how:'same',cands:[v]}); drawChk(); }
   else if(act==='add'){ const v=$('ocadd').value.trim(); if(!v) return; const c=candsOf(v,true)||{read:v,name:v,how:'unk',cands:[]}; if(c.how==='near') c.how='same', c.name=v; c.read=v; addItem(c); drawChk(); }
-  else if(act==='more'){ $('camf').click(); }
-  else if(act==='cancel'){ OCI=[]; dropPhotos(); drawChk('やめました。写真は、捨てました。'); }
-  else if(act==='ok'){ const nu=OCI.filter(x=>x.how==='unk').length; if(nu&&!b.dataset.sure){ drawChk(`赤いものが、${nu}個残っています。直すか、消してください。台帳に無いお薬を、そのまま入れる時は、もう一度「確定して調べる」を押します。`); const nb=$('ocrmsg').querySelector('[data-act=ok]'); nb.dataset.sure='1'; nb.scrollIntoView({block:'center'}); return; } const q=$('q'), cur=q.value.trim(), n=OCI.length; q.value=(cur?cur+'\n':'')+OCI.map(x=>x.name).join('\n'); OCI=[]; dropPhotos();
+  else if(act==='more'){ if(SCS) scrShot(); else $('camf').click(); }
+  else if(act==='cancel'){ scrStop(); OCI=[]; dropPhotos(); drawChk('やめました。写真は、捨てました。'); }
+  else if(act==='ok'){ const nu=OCI.filter(x=>x.how==='unk').length; if(nu&&!b.dataset.sure){ drawChk(`赤いものが、${nu}個残っています。直すか、消してください。台帳に無いお薬を、そのまま入れる時は、もう一度「確定して調べる」を押します。`); const nb=$('ocrmsg').querySelector('[data-act=ok]'); nb.dataset.sure='1'; nb.scrollIntoView({block:'center'}); return; } const q=$('q'), cur=q.value.trim(), n=OCI.length; q.value=(cur?cur+'\n':'')+OCI.map(x=>x.name).join('\n'); OCI=[]; dropPhotos(); scrStop();
     $('ocrmsg').innerHTML=`<p class="note">${n}個のお薬を確定しました。写真は、捨てました。</p>`; run(); const o=$('out'); if(o.scrollIntoView) o.scrollIntoView({behavior:'smooth',block:'start'}); } });
 // 本番では、写真から読む機能は出さない（文字を読む部品を、まだ院内に置いていないため）
+// パソコンでは、写真のかわりに、画面を写して読む（2026-12-07 院長の案。マイナ保険証の PDF を、何枚も写せるように）。
+// 写した絵は、このパソコンの中だけで読む。どこにも送らない。共有は、確定・やめる・消す で止める
+let SCS=null, SCV=null, SCBUSY=false;
+function scrStop(){ if(SCS) SCS.getTracks().forEach(t=>t.stop()); if(SCV) SCV.srcObject=null; SCS=SCV=null; }
+async function scrShot(){ if(SCBUSY) return; SCBUSY=true;
+  try{
+    if(!SCS){ const opt={video:{frameRate:5},audio:false};
+      try{ if(window.CaptureController){ const cc=new CaptureController(); opt.controller=cc; SCS=await navigator.mediaDevices.getDisplayMedia(opt); try{ cc.setFocusBehavior('no-focus-change'); }catch(e){} } else SCS=await navigator.mediaDevices.getDisplayMedia(opt); }
+      catch(e){ SCS=null; drawChk(e&&e.name==='NotAllowedError'?'画面を写すのを、やめました。':'画面を写せませんでした（'+(e.message||e)+'）。手で入れてください。'); return; }
+      SCS.getVideoTracks()[0].addEventListener('ended',()=>{ SCS=SCV=null; });
+      SCV=document.createElement('video'); SCV.muted=true; SCV.playsInline=true; SCV.srcObject=SCS; await SCV.play(); if(MACOCR===false) ocrWorker().catch(()=>{}); }
+    const tr=SCS.getVideoTracks()[0], surf=(tr.getSettings()||{}).displaySurface;
+    // 画面ぜんぶを選んだときは、この画面が写ってしまうので、数秒待つ。そのあいだに、お薬の画面を前に出してもらう
+    if(surf==='monitor'){ for(let i=5;i>0;i--){ $('ocrprog').innerHTML=`<div class="ocprog"><b>${i}秒後に、画面を写します。</b><div class="why">お薬が出ている画面を、前に出してください。写したら、この画面にもどってください。</div></div>`; $('ocrprog').scrollIntoView({block:'center'}); await new Promise(r=>setTimeout(r,1000)); } $('ocrprog').innerHTML=''; }
+    else await new Promise(r=>setTimeout(r,400));
+    if(!SCS||!SCV||!SCV.videoWidth){ drawChk('画面を写せませんでした。もう一度、「画面撮影」を押してください。'); scrStop(); return; }
+    const cv=document.createElement('canvas'); cv.width=SCV.videoWidth; cv.height=SCV.videoHeight; cv.getContext('2d').drawImage(SCV,0,0);
+    try{ await ocrRead(cv,true); }catch(err){ drawChk('読めませんでした（'+(err.message||err)+'）。手で入れてください。'); } finally{ cv.width=cv.height=0; }
+  } finally{ SCBUSY=false; } }
+$('scr').addEventListener('click',scrShot);
 $('cam').addEventListener('click',()=>{ $('camf').click(); if(MACOCR===false) ocrWorker().catch(()=>{}); }); // 写しているあいだに、先に用意をはじめる
 // 「薬品名を手入力する」＝上の入力欄に、文字を打てるようにする。「文字列から薬品名だけを抽出する」は、欄に文字があるときだけ出す（2026-12-07 院長の指示）
 $('txt2').addEventListener('click',()=>{ const v=$('q').value, lines=v.split(/\n+/).map(x=>x.trim()).filter(Boolean); if(!lines.length){ drawChk('上の欄に、文字を入れてから押してください。'); return; }
@@ -758,6 +786,9 @@ $('q').addEventListener('input',suggest);
 $('go').onclick=()=>{ $('q').blur(); run(); };   // キーボードをしまってから、結果を出す
 // 本番では、写真を読む部品（Tesseract）の精度が足りないので、写真のボタンは出さない（2026-12-06 院長が実機で確認）。字は iPhone・iPad の読み取りで入れる
 if(!TOOLDATA.LOCAL) $('cam').style.display='none';
+// パソコン（タッチでない画面）では、「画面撮影」を出す。iPhone・iPad むけの説明は、しまう
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+if(!IOS&&!/Android/.test(navigator.userAgent)&&navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia){ $('scr').style.display=''; $('scrhelp').style.display=''; $('iphelp').style.display='none'; }
 // iPhone・iPad では、端末に入れたショートカット（名前は下のとおり。1字でも違うと動かない）を動かすボタンを出す。ショートカットが写して字を読み、#t= でこの画面に戻す
 const SC_NAME='薬品名読み取りURL検索';
 if(/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)){
@@ -812,7 +843,7 @@ window.addEventListener('pagehide',()=>{ try{ sessionStorage.setItem('okusuri_y'
   $('out').innerHTML=h;
   // PMDA から戻ったときは、見ていた場所に戻す
   try{ if((performance.getEntriesByType('navigation')[0]||{}).type==='back_forward'){ const y=parseInt(sessionStorage.getItem('okusuri_y')||'0',10)||0; setTimeout(()=>window.scrollTo(0,y),0); } }catch(e){} })();
-$('clr').onclick=()=>{ try{ sessionStorage.removeItem('okusuri_q'); sessionStorage.removeItem('okusuri_y'); }catch(e){} $('q').value=''; $('out').innerHTML=''; $('sug').innerHTML=''; OCI=[]; dropPhotos(); $('ocrmsg').innerHTML=''; $('q').focus(); };
+$('clr').onclick=()=>{ try{ sessionStorage.removeItem('okusuri_q'); sessionStorage.removeItem('okusuri_y'); }catch(e){} $('q').value=''; $('out').innerHTML=''; $('sug').innerHTML=''; OCI=[]; dropPhotos(); scrStop(); $('ocrmsg').innerHTML=''; $('q').focus(); };
 </script>
 <script>TOOLDATA.load([{n:'kusuri-data.js',v:10},{n:'kinki-data.js',v:2},{n:'chui-data.js',v:3},{n:'surg-data.js',v:2},{n:'class-data.js',v:5},{n:'kampo-num.js',v:1},{n:'kouno-data.js',v:3}]);</script>
 </body></html>
