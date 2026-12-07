@@ -202,6 +202,22 @@ function whatHtml(r){ const w=whatOf(r); let h='';
   if(w.g.length) h+=`<div class="what">薬の種類：<b>${esc(w.g.join('、'))}</b></div>`;
   if(w.pm) h+=`<div class="gen">添付文書の薬効分類名：${esc(w.pm)}</div>`;
   return h; }
+// 効能・効果（添付文書の文のまま）と、PMDA の添付文書へのリンク（2026-12-07 院長の指示）。
+// 文は、まとめ直さない。長い文は先頭だけ（続きは PMDA で読む）。出どころ（販売名・改訂）を、かならず出す。
+// リンクは、PMDA が決めている形（YJコードから関連情報へ：/PmdaSearch/rdSearch/02/[YJコード]?user=1）。
+function kounoHtml(r){
+  if(!r.master.length) return '';
+  const oral=r.master.filter(m=>{const v=parseInt(m[1].slice(4,7),10);return v>=1&&v<=399;});
+  // 入れた名前で始まる製品を先に（「モーラステープ」と入れたら、モーラスパップではなく、モーラステープを出す）
+  const k=norm(r.raw||''), pool=(oral.length?oral:r.master), hit=k.length>=2?pool.filter(m=>norm(m[0]).indexOf(k)===0):[];
+  const seen=new Set(), list=(hit.length?hit:pool).filter(m=>/^[0-9A-Z]{12}$/.test(m[1])&&!seen.has(m[0])&&seen.add(m[0])).slice(0,4);
+  if(!list.length) return '';
+  const m=list[0], yj=m[1]; let h='';
+  if(typeof KOUNO!=='undefined'){ const e=KOUNO.y[yj]||KOUNO.y8[yj.slice(0,8)];
+    if(e) h+=`<details><summary>効能・効果（添付文書）</summary><div class="why" style="color:var(--ink);line-height:1.7">${esc(KOUNO.t[e[0]]).replace(/\n/g,'<br>')}</div><div class="why" style="margin-top:6px">「${esc(m[0])}」の効能です。添付文書の「効能又は効果」の文のままです（${esc(e[1])}、${esc(e[2])}改訂。PMDA の一括ダウンロード ${esc(KOUNO.date)}版）。長い文は、先頭だけを出しています。規格（mg など）や会社によって、ちがうことがあります。</div></details>`; }
+  const btn='display:inline-block;background:var(--bg);border-radius:12px;padding:8px 12px;margin:4px 6px 0 0;text-decoration:none;color:var(--ink);font-weight:700';
+  h+=`<div class="why" style="margin-top:8px">📄 添付文書を見る（PMDA のサイトが開きます）<br>${list.map(x=>`<a href="https://www.pmda.go.jp/PmdaSearch/rdSearch/02/${x[1]}?user=1" target="_blank" rel="noopener" style="${btn}">${esc(x[0])}</a>`).join('')}</div>`;
+  return h; }
 function card(r,idx){
   let cls='none', head='';
   const sg=surgOf(r), kc=kclsOf(r);
@@ -285,6 +301,7 @@ function card(r,idx){
       h+=`<div class="ref"><b>${esc((SRC[w.s]||{}).short||w.s)}</b>　${esc(w.b)}：<b>${esc(w.p||'—')}</b>${w.r?'　再開：'+esc(w.r):''}${w.n?'<br>'+esc(w.n):''}</div>`; }); });
     h+=`<div class="why" style="margin-top:6px">ほかの病院の決まりです。当院の決まりではありません。</div></details>`;
   }
+  h+=kounoHtml(r);
   return h+'</div>';
 }
 // ---- 併用禁忌（添付文書のデータ。外のサイトには送らない）----
@@ -701,5 +718,5 @@ if(/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.use
   if(t.trim()){ $('q').value=t; $('txt2').click(); } })();
 $('clr').onclick=()=>{ $('q').value=''; $('out').innerHTML=''; $('sug').innerHTML=''; OCI=[]; dropPhotos(); $('ocrmsg').innerHTML=''; $('q').focus(); };
 </script>
-<script>TOOLDATA.load([{n:'kusuri-data.js',v:10},{n:'kinki-data.js',v:2},{n:'chui-data.js',v:3},{n:'surg-data.js',v:2},{n:'class-data.js',v:5},{n:'kampo-num.js',v:1}]);</script>
+<script>TOOLDATA.load([{n:'kusuri-data.js',v:10},{n:'kinki-data.js',v:2},{n:'chui-data.js',v:3},{n:'surg-data.js',v:2},{n:'class-data.js',v:5},{n:'kampo-num.js',v:1},{n:'kouno-data.js',v:1}]);</script>
 </body></html>
