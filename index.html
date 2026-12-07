@@ -239,7 +239,10 @@ function kounoHtml(r,pick){   // pick：出す製品を、呼ぶ側で決めた�
     if(e) h+=`<details><summary>効能・効果（添付文書）</summary><div class="why" style="color:var(--ink);line-height:1.7">${esc(KOUNO.t[e[0]]).replace(/\n/g,'<br>')}</div><div class="why" style="margin-top:6px">「${esc(m[0])}」の効能です。添付文書の「効能又は効果」の文のままです（${esc(e[1])}、${esc(e[2])}改訂。PMDA の一括ダウンロード ${esc(KOUNO.date)}版）。長い文は、先頭だけを出しています。規格（mg など）や会社によって、ちがうことがあります。</div></details>`; }
   h+=`<details class="yh" data-yj="${yj}" data-nm="${esc(m[0])}"><summary>用法・用量（添付文書）</summary><div class="yhb">読みこんでいます…</div></details>`;
   const btn='display:inline-block;background:var(--bg);border-radius:12px;padding:8px 12px;margin:4px 6px 0 0;text-decoration:none;color:var(--ink);font-weight:700';
-  h+=`<div class="why" style="margin-top:8px">📄 添付文書を見る（PMDA のサイトが開きます）<br><span style="font-size:13px">見おわったら、画面の<b>左はしから右へ、指でなぞる</b>（スワイプ）と、この画面に戻れます。</span><br>${list.map(x=>`<a href="https://www.pmda.go.jp/PmdaSearch/rdSearch/02/${x[1]}?user=1" style="${btn}">${esc(x[0])}</a>`).join('')}</div>`;
+  // 添付文書は、PMDA の PDF を直接開く（PMDA のページは、スマホだと画面の上半分しか使わないため。2026-12-07 院長の指示）。
+  // PDF の番号がデータに無い製品は、PMDA のページを開く。PDF の番号は改訂で変わることがあるので、PMDA のページへの道も残す
+  const P=(typeof KOUNO!=='undefined'&&KOUNO.p)||{}, page=y=>`https://www.pmda.go.jp/PmdaSearch/rdSearch/02/${y}?user=1`;
+  h+=`<div class="why" style="margin-top:8px">📄 添付文書を見る（PMDA の PDF が開きます）<br><span style="font-size:13px">見おわったら、画面の<b>左はしから右へ、指でなぞる</b>（スワイプ）と、この画面に戻れます。</span><br>${list.map(x=>`<a href="${P[x[1]]?'https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/'+P[x[1]]:page(x[1])}" style="${btn}">${esc(x[0])}</a>`).join('')}<br><span style="font-size:13px">PDF が開かないとき（改訂された直後など）は、<a href="${page(list[0][1])}">PMDA のページ</a>から開いてください。</span></div>`;
   return h; }
 // 用法・用量：開いたときにだけ、データを読む（大きいので、はじめには読まない）
 let YH_WAIT=null;
@@ -804,5 +807,5 @@ window.addEventListener('pagehide',()=>{ try{ sessionStorage.setItem('okusuri_y'
   try{ if((performance.getEntriesByType('navigation')[0]||{}).type==='back_forward'){ const y=parseInt(sessionStorage.getItem('okusuri_y')||'0',10)||0; setTimeout(()=>window.scrollTo(0,y),0); } }catch(e){} })();
 $('clr').onclick=()=>{ try{ sessionStorage.removeItem('okusuri_q'); sessionStorage.removeItem('okusuri_y'); }catch(e){} $('q').value=''; $('out').innerHTML=''; $('sug').innerHTML=''; OCI=[]; dropPhotos(); $('ocrmsg').innerHTML=''; $('q').focus(); };
 </script>
-<script>TOOLDATA.load([{n:'kusuri-data.js',v:10},{n:'kinki-data.js',v:2},{n:'chui-data.js',v:3},{n:'surg-data.js',v:2},{n:'class-data.js',v:5},{n:'kampo-num.js',v:1},{n:'kouno-data.js',v:2}]);</script>
+<script>TOOLDATA.load([{n:'kusuri-data.js',v:10},{n:'kinki-data.js',v:2},{n:'chui-data.js',v:3},{n:'surg-data.js',v:2},{n:'class-data.js',v:5},{n:'kampo-num.js',v:1},{n:'kouno-data.js',v:3}]);</script>
 </body></html>
