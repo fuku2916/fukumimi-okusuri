@@ -233,7 +233,7 @@ function kounoHtml(r){
     if(e) h+=`<details><summary>効能・効果（添付文書）</summary><div class="why" style="color:var(--ink);line-height:1.7">${esc(KOUNO.t[e[0]]).replace(/\n/g,'<br>')}</div><div class="why" style="margin-top:6px">「${esc(m[0])}」の効能です。添付文書の「効能又は効果」の文のままです（${esc(e[1])}、${esc(e[2])}改訂。PMDA の一括ダウンロード ${esc(KOUNO.date)}版）。長い文は、先頭だけを出しています。規格（mg など）や会社によって、ちがうことがあります。</div></details>`; }
   h+=`<details class="yh" data-yj="${yj}" data-nm="${esc(m[0])}"><summary>用法・用量（添付文書）</summary><div class="yhb">読みこんでいます…</div></details>`;
   const btn='display:inline-block;background:var(--bg);border-radius:12px;padding:8px 12px;margin:4px 6px 0 0;text-decoration:none;color:var(--ink);font-weight:700';
-  h+=`<div class="why" style="margin-top:8px">📄 添付文書を見る（PMDA のサイトが開きます）<br>${list.map(x=>`<a href="https://www.pmda.go.jp/PmdaSearch/rdSearch/02/${x[1]}?user=1" target="_blank" rel="noopener" style="${btn}">${esc(x[0])}</a>`).join('')}</div>`;
+  h+=`<div class="why" style="margin-top:8px">📄 添付文書を見る（PMDA のサイトが開きます）<br><span style="font-size:13px">見おわったら、画面の左上の「＜」（または「完了」）で、この画面に戻れます。</span><br>${list.map(x=>`<a href="https://www.pmda.go.jp/PmdaSearch/rdSearch/02/${x[1]}?user=1" style="${btn}">${esc(x[0])}</a>`).join('')}</div>`;
   return h; }
 // 用法・用量：開いたときにだけ、データを読む（大きいので、はじめには読まない）
 let YH_WAIT=null;
@@ -682,6 +682,7 @@ let LAST=[];
 function run(){
   const items=parse($('q').value);
   if(!items.length){ $('out').innerHTML='<p class="note">お薬の名前を入れてから、「調べる」を押してください。</p>'; return; }
+  try{ sessionStorage.setItem('okusuri_q',$('q').value); }catch(e){}   // PMDA などから戻ったときに、結果を出し直すため（この画面を閉じると消える）
   LAST=items.map(lookup); bump(LAST.filter(r=>r.master&&r.master.length).map(r=>r.raw));
   const n={stop:0,ask:0,ok:0,none:0,out:0};
   const cards=LAST.map((r,i)=>{ const c=card(r,i); const m=c.match(/class="drug (\w+)"/); n[m[1]]++; return [m[1],c]; });
@@ -749,7 +750,13 @@ if(/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.use
 (function(){ const m=location.hash.match(/^#t=([\s\S]*)$/); if(!m) return; let t=''; try{ t=decodeURIComponent(m[1]); }catch(e){ t=m[1]; }
   try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
   if(t.trim()){ $('q').value=t; $('txt2').click(); } })();
-$('clr').onclick=()=>{ $('q').value=''; $('out').innerHTML=''; $('sug').innerHTML=''; OCI=[]; dropPhotos(); $('ocrmsg').innerHTML=''; $('q').focus(); };
+// PMDA のページや一覧から「戻る」で帰ってきたとき：調べた結果と、見ていた場所を、元どおりにする
+// （PMDA のページは、ほかのサイトの中に入れて出すことが、PMDA の設定でできない。そのため、同じ画面で開いて、ブラウザの「戻る」で帰る形にしている）
+window.addEventListener('pagehide',()=>{ try{ sessionStorage.setItem('okusuri_y',String(window.scrollY)); }catch(e){} });
+(function(){ let back=false, q='', y=0;
+  try{ back=(performance.getEntriesByType('navigation')[0]||{}).type==='back_forward'; q=sessionStorage.getItem('okusuri_q')||''; y=parseInt(sessionStorage.getItem('okusuri_y')||'0',10)||0; }catch(e){}
+  if(back&&q.trim()&&!$('q').value.trim()&&!location.hash){ $('q').value=q; run(); setTimeout(()=>window.scrollTo(0,y),0); } })();
+$('clr').onclick=()=>{ try{ sessionStorage.removeItem('okusuri_q'); sessionStorage.removeItem('okusuri_y'); }catch(e){} $('q').value=''; $('out').innerHTML=''; $('sug').innerHTML=''; OCI=[]; dropPhotos(); $('ocrmsg').innerHTML=''; $('q').focus(); };
 </script>
 <script>TOOLDATA.load([{n:'kusuri-data.js',v:10},{n:'kinki-data.js',v:2},{n:'chui-data.js',v:3},{n:'surg-data.js',v:2},{n:'class-data.js',v:5},{n:'kampo-num.js',v:1},{n:'kouno-data.js',v:2}]);</script>
 </body></html>
