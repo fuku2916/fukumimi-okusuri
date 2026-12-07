@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>休む日数の見くらべ（医師の確認用）</title>
+<link rel="stylesheet" href="style.css?v=14">
+<style>
+.wrapw{max-width:1200px;margin:0 auto;padding:12px}
+.note{font-size:14px;color:var(--sub);line-height:1.7;margin:0 2px 10px}
+.fb{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.fb button{font:inherit;font-size:15px;border:2px solid #cfd6dc;background:#fff;border-radius:12px;padding:6px 12px;cursor:pointer}
+.fb button.on{border-color:#2f6f6b;background:#EEF7F5;font-weight:700}
+.scr{overflow-x:auto;background:#fff;border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+table{border-collapse:collapse;width:100%;min-width:900px;font-size:14px;line-height:1.5}
+th,td{border-bottom:1px solid #e3e8eb;padding:6px 8px;text-align:left;vertical-align:top}
+th{position:sticky;top:0;background:#f5f7f8;font-size:13px;white-space:nowrap}
+td.g b{font-size:15px}
+td.g span{display:block;color:#8a959c;font-size:12px}
+td.me{font-weight:700;background:#FAFBFC}
+.c-same{color:#15803d}
+.c-short{background:#FDECEC;color:#c0262b;font-weight:700}
+.c-long{background:#FFF3DC;color:#8a5a00}
+.c-na{color:#8a959c}
+.c-near{color:#5b6b8c}
+.jd{font-weight:700;white-space:nowrap}
+.cat td{background:#EEF2F5;font-weight:700;font-size:14px}
+td a{color:#1d5fa8;font-size:12px}
+</style>
+</head><body>
+<div class="top"><a class="back" href="kyuyaku-ichiran.html?q=1">← もどる</a><h1>休む日数の見くらべ（医師の確認用）</h1></div>
+<div class="wrapw">
+  <p class="note" id="lead"></p>
+  <div class="fb" id="fb"></div>
+  <div class="scr"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
+  <p class="note" style="margin-top:12px">
+    くらべ方：書いてある文から、手術の<b>前</b>に休む日数だけを機械で読み取り、当院の日数と重なるかを見ています。「当日」は0日、「24時間」は1日、「1週間」は7日と数えます。手術の<b>あと</b>の日数は、くらべていません。<br>
+    当院の「前日夜、当日朝」は、0〜1日として数えました（読み方は、先生に確認中です）。<br>
+    条件で日数が分かれる書き方（腎臓の働き、出血の危険の高さなど）は、いちばん短い日数からいちばん長い日数までを、その機関の幅としました。<br>
+    日数の見くらべは、機械の計算です。色の付いた行は、もとの資料も見てください。機関の名前を押すと、資料が開きます。
+  </p>
+</div>
+<script src="gate.js?v=1"></script>
+<script type="text/plain" id="main-code">
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const D=KYUYAKU, SRC=D.sources, COLS=['K','O','I','N'];
+// 文から、手術の前に休む日数の幅 [短い, 長い] を読む。読めなければ null
+function days(t){
+  if(!t) return null;
+  let s=String(t).normalize('NFKC').replace(/\([^)]*\)/g,'');
+  if(/記載なし/.test(s)) return null;
+  if(/必要なし|休薬不要/.test(s)) return 'none';
+  s=s.split(/[、／\/]/).filter(x=>!/術後|手術後|手術の\d+日後/.test(x)).join('、');
+  const r=[]; const re=/(\d+(?:\.\d+)?)(?:\s*[〜~\-−–]\s*(\d+(?:\.\d+)?))?\s*(日|週|時間|ヶ月|か月)/g; let m;
+  while((m=re.exec(s))){ const u=m[3]==='日'?1:m[3]==='週'?7:m[3]==='時間'?1/24:30; r.push(+m[1]*u); if(m[2]) r.push(+m[2]*u); }
+  if(/前日夜/.test(s)) r.push(0,1);
+  else if(/当日/.test(s)&&!r.length) r.push(0);
+  if(!r.length) return null;
+  return [Math.min(...r),Math.max(...r)];
+}
+function judge(me,ot){ // 当院と、ほかの機関
+  if(ot==='none') return me&&me!=='none'?'long':'same';
+  if(!me||me==='none'||!ot) return 'na';
+  if(me[0]===me[1]&&ot[0]===ot[1]&&Math.abs(me[0]-ot[0])<=1+1e-9&&Math.max(me[0],ot[0])<=1+1e-9&&me[0]!==ot[0]) return 'near';
+  if(me[1]<ot[0]-1e-9) return 'short';
+  if(me[0]>ot[1]+1e-9) return 'long';
+  return 'same';
+}
+const LAB={near:'ほぼ同じ（当日と24時間）',same:'同じ',short:'当院が短い',long:'当院が長い',na:'くらべられない'};
+// 2026-12-05 に、もとの資料（PDF）を開いて、行を1つずつ見直した薬
+const CHK={'ニセルゴリン':'','ベラプロスト':'大津は、8月の読み取りがまちがいでした（14日前→1〜5日前）。直しました','オザグレル':'','アピキサバン':'日本医大の「3日前」に、条件は付いていません。亀田・大津・いわきは、出血の危険の高さで1〜2日','ジラゼプ':'','トラピジル':'','イブジラスト':'',
+ 'メトホルミン':'いわきの「3日」が、手術の前だけの日数か、前後を合わせた日数かは、資料に書いてありません','アログリプチン・メトホルミン':'いわきの「3日」の数え方は、資料に書いてありません','ビルダグリプチン・メトホルミン':'いわきの「3日」の数え方は、資料に書いてありません','アナグリプチン・メトホルミン':'いわきの「3日」の数え方は、資料に書いてありません',
+ 'レボノルゲストレル・エチニルエストラジオール':'いわきは、8月の読み取りがまちがいでした（休薬の必要なし→4週間）。直しました','デソゲストレル・エチニルエストラジオール':'いわきは、8月の読み取りがまちがいでした（休薬の必要なし→4週間）。直しました','メドロキシプロゲステロン酢酸エステル':'いわきの「休薬の必要なし」は、資料どおりです（血栓のリスクが高い場合は休薬を検討、の注記つき）'};
+const rows=[];
+D.list.forEach(e=>{ if(e.group) return;
+  e.rules.forEach(x=>{ if(x.kind==='ok') return;
+    const me=days(x.text), cells={}, other=[];
+    (e.ver||[]).forEach(v=>{ (cells[v.s]=cells[v.s]||[]); if(!cells[v.s].some(o=>o.p===v.p)) cells[v.s].push({p:v.p,b:v.b,part:v.part}); });
+    (e.ver2||[]).forEach(v=>{ if(v.cls) return; const p=v.says.replace(/^[^：]{1,14}：/,''); other.push({p,org:v.org,url:v.url}); });
+    const all=[]; let js=[];
+    COLS.forEach(s=>(cells[s]||[]).forEach(o=>{ o.j=judge(me,days(o.p)); js.push(o.j); }));
+    other.forEach(o=>{ o.j=judge(me,days(o.p)); js.push(o.j); });
+    const st=!js.length?'nosrc':js.includes('short')?'short':js.includes('long')?'long':js.every(j=>j==='na')?'na':js.includes('near')?'near':'same';
+    rows.push({e,x,me,cells,other,st});
+  }); });
+const FL=[['diff','ちがうものだけ',r=>r.st==='short'||r.st==='long'],['short','当院が短い',r=>r.st==='short'],['long','当院が長い',r=>r.st==='long'],['na','くらべられない',r=>r.st==='na'||r.st==='nosrc'],['near','当日と24時間のちがいだけ',r=>r.st==='near'],['same','同じ',r=>r.st==='same'],['chk','資料で見直した薬',r=>r.e.gen in CHK],['all','全部',r=>true]];
+let cur='diff';
+function cell(list){ if(!list||!list.length) return '<td class="c-na">—</td>';
+  const worst=list.some(o=>o.j==='short')?'short':list.some(o=>o.j==='long')?'long':list.every(o=>o.j==='na')?'na':list.some(o=>o.j==='near')?'near':'same';
+  return `<td class="c-${worst}">${list.map(o=>esc(o.p)+(o.part?`<span style="font-weight:400">（成分 ${esc(o.part)}）</span>`:'')+(o.org?`<br><a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.org)}</a>`:'')).join('<br>')}</td>`; }
+function draw(){
+  const f=FL.find(x=>x[0]===cur)[2]; let h='';
+  D.cats.forEach(([id,title])=>{ const its=rows.filter(r=>r.e.cat===id&&f(r)); if(!its.length) return;
+    h+=`<tr class="cat"><td colspan="${COLS.length+4}">${esc(title)}（${its.length}）</td></tr>`;
+    its.forEach(r=>{ const br=r.x.brands.filter(b=>!b.gen).map(b=>b.n).join('、');
+      h+=`<tr><td class="g"><b>${esc(r.e.gen)}</b><span>${esc(br)}</span></td><td class="me">${esc(r.x.text)}</td>${COLS.map(s=>cell(r.cells[s])).join('')}${cell(r.other)}<td class="jd c-${r.st==='nosrc'?'na':r.st}">${r.st==='nosrc'?'資料なし':r.st==='short'?'当院が短い機関あり':r.st==='long'?'当院が長い機関あり':LAB[r.st]}${r.e.gen in CHK?`<div style="font-weight:400;font-size:12px;color:#2f6f6b;white-space:normal;min-width:11em">✔ 12/5 資料で見直し${CHK[r.e.gen]?'：'+esc(CHK[r.e.gen]):''}</div>`:''}</td></tr>`; }); });
+  $('tb').innerHTML=h||'<tr><td colspan="8">ありません。</td></tr>';
+  $('fb').innerHTML=FL.map(([k,t,fn])=>`<button data-k="${k}" class="${k===cur?'on':''}">${t}（${rows.filter(fn).length}）</button>`).join('');
+}
+$('th').innerHTML=`<tr><th>薬（一般名／商品名）</th><th>当院</th>${COLS.map(s=>`<th>${SRC[s].url?`<a href="${esc(SRC[s].url)}" target="_blank" rel="noopener">${esc(SRC[s].short)}</a>`:esc(SRC[s].short)}</th>`).join('')}<th>ほかの機関</th><th>見立て</th></tr>`;
+$('fb').addEventListener('click',ev=>{ const b=ev.target.closest('button'); if(!b) return; cur=b.dataset.k; draw(); });
+$('lead').innerHTML=`当院が「休む」「医師に報告する」としている決まり ${rows.length}個について、公的な機関の表の日数と並べました。<span class="c-short" style="padding:0 6px;border-radius:6px">赤</span> は、当院のほうが短いもの。<span class="c-long" style="padding:0 6px;border-radius:6px">黄</span> は、当院のほうが長いもの。4つの病院の表は ${esc(D.srcRead)} に読み取り、${esc(D.srcChecked)} に全部の行（457行）を、もとの資料のページの画像と照らし直しました。`;
+draw();
+</script>
+<script>TOOLDATA.load([{n:'kyuyaku-list.js',v:12}]);</script>
+</body></html>

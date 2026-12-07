@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>手術の前に、当院で休む薬の一覧</title>
+<link rel="stylesheet" href="style.css?v=14">
+<style>
+.note{font-size:14px;color:var(--sub);line-height:1.6;margin:0 2px 10px}
+.warnbox{background:#FFF7E6;border:2px solid #F5C266;border-radius:14px;padding:10px 12px;font-size:15px;line-height:1.6;margin:0 0 10px}
+#f{width:100%;font:inherit;font-size:18px;border:2px solid #cfd6dc;border-radius:14px;padding:10px 12px;background:#fff;margin-bottom:8px}
+.jump{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.jump a{font-size:15px;text-decoration:none;color:var(--ink);background:#fff;border-radius:12px;padding:7px 11px;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+h2.grp{font-size:18px;margin:22px 2px 4px;padding-top:6px}
+.gnote{font-size:14px;color:var(--sub);margin:0 2px 8px;line-height:1.6}
+.kd{background:#fff;border-radius:14px;padding:10px 12px;margin:0 0 8px;box-shadow:0 1px 2px rgba(0,0,0,.08);line-height:1.6}
+.kd .hd{display:flex;align-items:flex-start;gap:8px}
+.kd .g{font-weight:700;font-size:17px;flex:1}
+.kl{display:flex;gap:8px;font-size:15px;margin-top:2px}
+.kl .lab{flex:0 0 3.6em;font-size:12px;color:var(--sub);padding-top:3px}
+.kl .v{flex:1;min-width:0}
+.tagk{display:inline-block;font-size:13px;font-weight:700;border-radius:8px;padding:0 7px;margin-right:6px}
+.tagk.stop{background:#FDECEC;color:#c0262b}.tagk.ask{background:#FFF3DC;color:#b45309}.tagk.ok{background:#E6F6EC;color:#15803d}
+.old{color:#8a959c;font-size:13px}
+.vbadge{flex:0 0 auto;display:inline-block;font:inherit;font-size:12px;font-weight:700;border:1px solid #2f6f6b;color:#2f6f6b;background:#EEF7F5;border-radius:999px;padding:1px 9px;cursor:pointer;white-space:nowrap}
+.vbadge.none{border-color:#c5cdd2;color:#8a959c;background:#f5f7f8;cursor:default}
+.vbadge.cls{border-color:#5b6b8c;color:#5b6b8c;background:#F1F3F8}
+.vbadge.diff{border-color:#b45309;color:#b45309;background:#FFF7E6}
+.vbox{margin-top:8px;border-top:1px dashed #cfd6dc;padding-top:8px;font-size:14px}
+.vbox .vr{margin-bottom:6px}
+.vbox a{color:#1d5fa8}
+.sub2{border-top:1px dashed #e3e8eb;margin-top:6px;padding-top:6px}
+.qbox{background:#fff;border:2px solid #F5C266;border-radius:14px;padding:10px 14px;margin:18px 0;font-size:15px;line-height:1.7}
+.csrc{font-size:12px;color:#8a959c}.csrc summary{cursor:pointer;display:inline-block}
+.qbox li{margin-bottom:6px}
+</style>
+</head><body>
+<div class="top"><a class="back" href="./">← もどる</a><h1>手術の前に、当院で休む薬の一覧</h1></div>
+<div class="wrap">
+  <div class="warnbox">休む・休まないを決めるのは、医師です。この一覧は、完全なものではありません。<b>添付文書の決まりが、この一覧より先です。</b></div>
+  <p class="note" id="src"></p>
+  <input id="f" type="text" placeholder="名前で、しぼる（例：ばい、SGLT2）" autocapitalize="off" autocomplete="off">
+  <div class="jump" id="jump"></div>
+  <div id="list"></div>
+  <div id="asks"></div>
+</div>
+<script src="gate.js?v=1"></script>
+<script type="text/plain" id="main-code">
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function norm(s){ s=(s||'').normalize('NFKC').toLowerCase(); s=s.replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60)); return s.replace(/[・\s ー\-—–（）()「」\[\]［］]/g,''); }
+const D=KYUYAKU, SRC=D.sources;
+const KIND={stop:'休む',ask:'医師に報告する',ok:'休まない'};
+// 1つの決まりを、同じ形で書く
+function ruleHtml(x,many){
+  const names=x.brands.filter(b=>!b.gen&&!b.old).map(b=>b.n), olds=x.brands.filter(b=>!b.gen&&b.old).map(b=>b.n);
+  let h='';
+  h+=`<div class="kl"><span class="lab">商品名</span><span class="v">${names.length?esc(names.join('、')):(olds.length?'':'<span class="old">（一般名の名前で出ている薬）</span>')}${olds.length?`${names.length?'<br>':''}<span class="old">今の薬価の台帳に無い名前：${esc(olds.join('、'))}</span>`:''}</span></div>`;
+  h+=`<div class="kl"><span class="lab">決まり</span><span class="v"><span class="tagk ${x.kind}">${/^処方元/.test(x.text)?'医師に報告':KIND[x.kind]}</span>${x.kind==='ok'?'':'<b>'+esc(x.text)+'</b>'}</span></div>`;
+  if(x.why) h+=`<div class="kl"><span class="lab">理由</span><span class="v">${esc(x.why)}</span></div>`;
+  return many?`<div class="sub2">${h}</div>`:h;
+}
+function verHtml(e){
+  let h='<div class="vbox">';
+  if(e.ref&&e.ref.length) h+=`<div class="why" style="margin-bottom:6px"><b>この決まりの出典（2026年12月6日 院長の決定）</b>${e.ref.map(t=>'<br>・'+esc(t)).join('')}</div>`;
+  if(e.ver&&e.ver.length){
+    h+=`<div class="why" style="margin-bottom:6px">次の機関の休薬の表に、載っています（${esc(D.srcRead)}に読み取り、${esc(D.srcChecked)}に全部の行を資料と照らし直したもの）。日数は、機関によってちがいます。</div>`;
+    const by={}; e.ver.forEach(v=>{ (by[v.s]=by[v.s]||[]).push(v); });
+    Object.keys(by).forEach(s=>{ const S=SRC[s]||{short:s};
+      h+=`<div class="vr"><b>${esc(S.short)}</b>　${by[s].slice(0,3).map(v=>esc(v.b)+'：<b>'+esc(v.p)+'</b>'+(v.part?'（成分 '+esc(v.part)+' として）':'')).join('／')}<br>${S.url?`<a href="${esc(S.url)}" target="_blank" rel="noopener">${esc(S.name)}</a>`:esc(S.name||'')}${S.rev?'　<span class="old">'+esc(S.rev)+'</span>':''}</div>`; });
+  }
+  if(!byName(e)&&(e.ver2||[]).length) h+=`<div class="why" style="margin-bottom:6px">この薬の名前は、公的な機関の表では見つかりませんでした。薬の種類としての書き方は、次のとおりです。</div>`;
+  (e.ver2||[]).forEach(v=>{ h+=`<div class="vr"><b>${esc(v.org)}</b>　${v.cls?'「'+esc(v.cls)+'」として：':''}<b>${esc(v.says)}</b>${v.diff?'　<span style="color:#b45309;font-weight:700">当院の決まりと、ちがいます</span>':''}<br><a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.title)}</a>${v.year?'　<span class="old">'+esc(v.year)+'</span>':''}</div>`; });
+  if(e.clsSrc) h+=`<div class="vr old">分類「${esc(e.cls)}」の出典：${esc(e.clsSrc)}</div>`;
+  return h+'</div>';
+}
+const byName=e=>(e.ver||[]).length>0||(e.ver2||[]).some(v=>!v.cls);
+function card(e,i){
+  const nv=(e.ver||[]).length+(e.ver2||[]).length, diff=(e.ver2||[]).some(v=>v.diff), byCls=nv&&!byName(e);
+  const badge=e.group?'':nv?`<button class="vbadge${diff?' diff':byCls?' cls':''}" data-i="${i}" aria-expanded="false">${diff?'確認済み（ちがいあり）':byCls?'種類で確認':'確認済み'}</button>`:`<span class="vbadge none" title="公的な機関の表では、まだ見つかっていません">未確認</span>`;
+  let h=`<div class="kd"><div class="hd"><div class="g">${esc(e.gen)}</div>${badge}</div>`;
+  h+=`<div class="kl"><span class="lab">分類</span><span class="v">${e.cls?esc(e.cls):'<span class="old">（調べ中）</span>'}</span></div>`;
+  e.rules.forEach(x=>{ h+=ruleHtml(x,e.rules.length>1); });
+  if(e.rules.length>1) h+=`<div class="kl sub2"><span class="lab">注意</span><span class="v" style="color:#b45309">同じ成分ですが、商品によって決まりがちがいます。</span></div>`;
+  const QM=location.search.indexOf('q=1')>=0, memo=(e.memo||[]).filter(m=>QM||!/^もとの表|確認中|確かめられていません|販売終了とみられる/.test(m));
+  if(memo.length) h+=`<div class="kl"><span class="lab">メモ</span><span class="v">${esc(memo.map(m=>m==='確認中'?'もとの表に「確認中」と書いてあります':m).join('。'))}</span></div>`;
+  return h+`<div class="vslot"></div></div>`;
+}
+let SHOWN=[];
+function draw(){
+  const k=norm($('f').value); let h=''; SHOWN=[];
+  D.cats.forEach(([id,title,why])=>{
+    const its=D.list.filter(e=>e.cat===id&&(!k||norm(e.gen+e.cls+e.rules.map(x=>x.brands.map(b=>b.n).join('')).join('')).indexOf(k)>=0));
+    if(!its.length) return;
+    its.sort((a,b)=>(a.cls||'んん').localeCompare(b.cls||'んん','ja')||a.gen.localeCompare(b.gen,'ja'));
+    h+=`<h2 class="grp" id="g-${id}">${esc(title)}（${its.length}）</h2>${why?`<p class="gnote">${esc(why)}</p>`:''}`;
+    its.forEach(e=>{ h+=card(e,SHOWN.length); SHOWN.push(e); }); });
+  $('list').innerHTML=h||'<p class="note">この名前の薬は、一覧にありません。一覧に無くても、休む薬はあります。医師に報告してください。</p>';
+  $('jump').innerHTML=k?'':D.cats.map(c=>`<a href="#g-${c[0]}">${esc(c[1])}</a>`).join('');
+}
+$('list').addEventListener('click',ev=>{ const b=ev.target.closest('button.vbadge'); if(!b) return; const slot=b.closest('.kd').querySelector('.vslot');
+  if(slot.innerHTML){ slot.innerHTML=''; b.setAttribute('aria-expanded','false'); } else { slot.innerHTML=verHtml(SHOWN[+b.dataset.i]); b.setAttribute('aria-expanded','true'); } });
+const nAll=D.list.length, nVer=D.list.filter(byName).length, nCls=D.list.filter(e=>!byName(e)&&(e.ver2||[]).length).length;
+$('src').innerHTML=`もと：院内マニュアル「手術前に休む薬のリスト」（${esc(String(D.date).replace(/^(\d{4})-0?(\d+)-0?(\d+)$/,'$1年$2月$3日'))} 作成）。一般名でまとめて、${nAll}個あります。<br><span class="vbadge" style="cursor:default">確認済み</span> は、公的な病院などの休薬の表にも載っている薬です（${nVer}個）。押すと、どの機関の表で確かめたかが出ます。<br><span class="vbadge cls" style="cursor:default">種類で確認</span> は、薬の名前は載っていませんが、薬の種類として書いてあった薬です（${nCls}個）。`;
+if(D.asks&&D.asks.length&&location.search.indexOf('q=1')>=0) $('asks').innerHTML=`<div class="qbox"><b>医師に確かめたいこと（${D.asks.length}）</b><ol>${D.asks.map(a=>'<li>'+esc(a)+'</li>').join('')}</ol></div>`;
+$('f').addEventListener('input',draw); draw();
+</script>
+<script>TOOLDATA.load([{n:'kyuyaku-list.js',v:12}]);</script>
+</body></html>

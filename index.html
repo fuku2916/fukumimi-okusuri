@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>お薬をまとめて調べる</title>
+<link rel="stylesheet" href="style.css?v=14">
+<style>
+.note{font-size:14px;color:var(--sub);line-height:1.6;margin:0 2px 10px}
+.warnbox{background:#FFF7E6;border:2px solid #F5C266;border-radius:14px;padding:10px 12px;font-size:15px;line-height:1.6;margin:0 0 10px}
+textarea#q{width:100%;min-height:150px;font:inherit;font-size:19px;line-height:1.6;border:2px solid #cfd6dc;border-radius:16px;padding:12px;background:#fff}
+.ocprog{background:#fff;border:2px solid #2f6f6b;border-radius:14px;padding:12px 14px;margin:10px 0;font-size:16px}.ocbar{height:10px;background:#dfe9e3;border-radius:6px;margin:8px 0 4px;overflow:hidden}.ocbar i{display:block;height:100%;background:#2f6f6b;border-radius:6px;transition:width .3s}.ocspin{display:inline-block;width:16px;height:16px;border:3px solid #cfe0d8;border-top-color:#2f6f6b;border-radius:50%;margin-right:8px;vertical-align:-3px;animation:ocsp 0.9s linear infinite}@keyframes ocsp{to{transform:rotate(360deg)}}
+.sug{display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px;margin:0 0 8px;height:96px;overflow:auto}.sug:empty::before{content:'文字を打つと、ここに候補が出ます。';color:#7a8a80;font-size:14px}
+.sug button{font:inherit;font-size:16px;border:0;border-radius:12px;padding:8px 12px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.btns{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin:10px 0}
+.btns .sub{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 12px}
+.sum div{background:#fff;border-radius:14px;padding:10px 10px;font-size:14px;font-weight:800;white-space:nowrap;line-height:1.3;display:flex;align-items:center;justify-content:space-between}
+.sum b{font-size:26px;margin-left:4px}
+.sum2{margin-top:-4px}
+.sum2 a{background:#fff;border-radius:14px;padding:8px 10px;font-size:14px;font-weight:800;line-height:1.3;display:flex;align-items:center;justify-content:space-between;text-decoration:none;color:#4b5560;border:2px solid #d5dbe1}
+.sum2 a small{display:block;font-size:11px;font-weight:400;color:var(--sub)}
+.sum2 a.on-kin{color:#fff;background:#c0262b;border-color:#c0262b}.sum2 a.on-chu{color:#5b3a00;background:#fde68a;border-color:#f59e0b}
+.sum2 a.on-kin small{color:#fff}.sum2 a.on-chu small{color:#5b3a00}
+#sec-kinki,#sec-chui{scroll-margin-top:76px}
+.drug{background:#fff;border-radius:18px;padding:12px 14px;margin-bottom:10px;border-left:10px solid #9aa3ad}
+.drug.stop{border-color:#e5484d}.drug.ask{border-color:#f59e0b}.drug.ok{border-color:#22a55b}.drug.none{border-color:#9aa3ad}
+.drug h3{font-size:20px;margin:0 0 2px}
+.drug .gen{font-size:13px;color:var(--sub);margin-bottom:6px}
+.drug .what{font-size:16px;line-height:1.5;margin:1px 0}
+.drug .what .src{font-size:12px;color:var(--sub);font-weight:400}
+.drug .gen+.what{margin-top:-2px}
+.tag{display:inline-block;font-size:13px;font-weight:800;color:#fff;border-radius:8px;padding:2px 8px;margin-right:6px;vertical-align:middle}
+.t-stop{background:#e5484d}.t-ask{background:#d97706}.t-ok{background:#22a55b}.t-none{background:#6b7480}.t-out{background:#3f8f8a}
+.drug.out{border-color:#22a55b}
+.rule{font-size:18px;font-weight:800;line-height:1.5;margin:4px 0}
+.why{font-size:14px;color:var(--sub)}
+.say{font-size:17px;line-height:1.6;margin:4px 0}
+.drug h3{margin-top:6px}
+.match{font-size:13px;color:var(--sub);margin-top:2px}
+details{margin-top:8px}
+summary{font-size:15px;font-weight:700;color:#185FA5;cursor:pointer}
+.ref{font-size:14px;line-height:1.55;border-top:1px solid #eef0f2;padding:6px 0}
+.ref b{color:#3b4350}
+.kin{background:#FDECEC;border:2px solid #e5484d;border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:16px;line-height:1.6}
+.kin.chu{background:#FFF7E6;border-color:#F5C266}
+.kin details{margin-top:6px}.kin summary,.kinweak summary{cursor:pointer;font-size:15px;color:#4b5560;padding:6px 0}
+.kinweak{background:#f4f6f7;border:1px solid #cfd6da;border-radius:14px;padding:8px 12px;margin-bottom:10px;font-size:15px;line-height:1.6}
+select.off{width:100%;font:inherit;font-size:15px;border:1px solid #cfd6dc;border-radius:10px;padding:8px;margin-top:6px;background:#fff}
+h2.sec{font-size:18px;margin:18px 2px 8px}
+h3.sub{font-size:16px;margin:12px 2px 6px;color:#3b4350}
+.ocbox{background:#f4f6f7;border:1px solid #cfd6da;border-radius:14px;padding:10px 12px;margin-top:10px;font-size:16px;line-height:1.6}
+.oc{background:#fff;border:1px solid #d5dbe0;border-radius:12px;padding:8px 10px;margin-top:8px}
+.oc.near{background:#FFF7E6;border-color:#F5C266}.oc.unk{background:#FDECEC;border-color:#e5484d}
+.ocrow{display:flex;gap:8px;align-items:center}
+.ocbox button{font:inherit;font-size:15px;border:1px solid #cfd6dc;border-radius:10px;background:#fff;color:var(--ink);padding:8px 12px;min-height:44px;cursor:pointer}
+.ocbox .ocn{flex:1;text-align:left;font-weight:700;font-size:17px;border-color:transparent;background:transparent}
+.ocbox .ocx{color:#c0262b}.ocbox .big-btn{background:#1d2428;color:#fff;border:0;font-weight:700}
+.ocbox input[type=text]{flex:1;min-width:0;font:inherit;font-size:16px;border:1px solid #cfd6dc;border-radius:10px;padding:9px;background:#fff}
+.occ{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px}.occ .ocrow{flex-basis:100%}
+.ocdot{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px;border:1px solid #F5C266;background:#FFF7E6}.ocdot.unk{border-color:#e5484d;background:#FDECEC}
+</style>
+</head><body>
+<div class="top"><a class="back" data-top href="../fukumimi-portal/">← トップへ</a><h1>お薬をまとめて調べる</h1></div>
+<div class="wrap">
+  <div class="warnbox">休む・休まないを決めるのは、医師です。ここは、調べるための道具です。<b>患者さんの名前は、入れないでください。</b></div>
+  <p class="note">お薬の名前を、<b>1行に1つ</b>入れます。お薬手帳の文字を、まとめて貼りつけてもかまいません。「錠」「mg」などは、付いていても、無くてもかまいません。</p>
+  <p class="note"><a href="kyuyaku-ichiran.html" style="display:inline-block;background:#fff;border-radius:12px;padding:8px 12px;text-decoration:none;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)">📋 手術の前に、当院で休む薬の一覧を見る</a></p>
+  <div class="sug" id="sug"></div>
+  <textarea id="q" placeholder="例：&#10;バイアスピリン&#10;ジャディアンス&#10;ディオバン" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+  <button class="big-btn sub" id="cam" style="width:100%;margin-top:8px;background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)">お薬手帳の写真を撮影する<small style="display:block;font-size:12px;font-weight:400;color:var(--sub)">写真は残しません</small></button>
+  <a class="big-btn sub" id="scbtn" href="#" style="display:none;width:100%;margin-top:8px;background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12);text-align:center;text-decoration:none;box-sizing:border-box">お薬手帳の写真を撮影する<small style="display:block;font-size:12px;font-weight:400;color:var(--sub)">写真は残しません</small></a>
+  <button class="big-btn sub" id="hand" style="width:100%;margin-top:8px;background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)">薬品名を手入力する</button>
+  <button class="big-btn sub" id="txt2" style="width:100%;margin-top:8px;background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)">文字列から薬品名だけを抽出する</button>
+  <details class="note" style="margin-top:6px"><summary>iPhone・iPad で、カメラから文字を入れる方法</summary>上の入力欄を、長く押します。「テキストをスキャン」を押します。カメラを手帳や画面に向けて、「入力」を押します。そのあと、「文字列から薬品名だけを抽出する」を押します。写真は、残りません。</details>
+  <input type="file" id="camf" accept="image/*" capture="environment" hidden>
+  <div id="ocrprog" aria-live="polite"></div>
+  <div id="ocrmsg"></div>
+  <div class="btns"><button class="big-btn" id="go">調べる</button><button class="big-btn sub" id="clr">消す</button></div>
+  <div id="out"></div>
+</div>
+<script src="gate.js?v=1"></script>
+<script type="text/plain" id="main-code">
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// ひらがな→カタカナ、全角→半角、記号を取る（休薬リファレンスと同じ決まり）
+function norm(s){ if(!s) return ''; s=s.normalize('NFKC').toLowerCase();
+  s=s.replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60));
+  return s.replace(/[・\s ー\-—–（）()「」\[\]［］]/g,''); }
+// 「錠」「mg」より前の、銘柄の名前だけを取り出す
+function stem(name){ let t=name.replace(/「[^」]*」/g,'').replace(/[（(][^）)]*[）)]/g,'');
+  const i=t.search(/(錠|カプセル|散|顆粒|細粒|ドライシロップ|シロップ|内用液|液|軟膏|クリーム|ゲル|ローション|坐剤|貼付|テープ|パップ|注|吸入|点眼|点鼻|OD|[0-9０-９])/);
+  if(i>0) t=t.slice(0,i); return t.trim()||name.trim(); }
+// 正式な名前から、メーカー（「 」の中）と規格（数字と単位）を取る
+function plain(n){ return n.normalize('NFKC').replace(/「[^」]*」/g,'').replace(/[（(][^）)]*[）)]/g,'')
+  .replace(/[0-9.]+\s*(mg|μg|µg|mcg|g|kg|mL|ml|L|%|単位|万単位|IU|mEq|mmol|cm|mm)?/g,'').replace(/[\/／・\s]+$/,'').replace(/\s+/g,'').trim(); }
+const chemTail=/(塩酸塩|硫酸塩|水和物|ナトリウム|カリウム|カルシウム|メシル酸塩|マレイン酸塩|フマル酸塩|酒石酸塩|臭化水素酸塩|臭化物|酢酸塩|リン酸塩|クエン酸塩|トシル酸塩|ベシル酸塩|コハク酸塩|エタノール付加物|プロピレングリコール水和物|na)+$/;
+const ingKey=s=>norm(s).replace(/[〔〕、,：:]/g,'').replace(chemTail,'');
+
+// ---- 下ごしらえ ----
+const C=KUSURI.clinic.filter(r=>!r.off).map(r=>{
+  const names=r.n.replace(/[（(]後発[:：]?/g,'、').replace(/[）)]/g,'').split(/[、,／\/]/).map(x=>x.trim()).filter(x=>x&&!/^(HD|LD|EX|AP|BP|MD|ULD|\d+)$/i.test(x));
+  return {...r,keys:names.map(n=>norm(stem(n))).filter(k=>k.length>=2),gkey:ingKey(r.g.split(/[（(]/)[0]),ikeys:(r.ings||[]).map(ingKey)};
+});
+const G=KUSURI.groups.map(g=>({g,tkey:ingKey(g.t),bkeys:(g.brands||[]).map(b=>norm(stem(b))).filter(k=>k.length>=2)}));
+let MN=null; const mnames=()=>MN||(MN=MASTER.r.map(r=>norm(r[0])));
+function masterHits(k){ if(k.length<2) return []; const nm=mnames(), out=[];
+  for(let i=0;i<nm.length&&out.length<40;i++) if(nm[i].indexOf(k)===0) out.push(MASTER.r[i]);
+  if(!out.length&&k.length>=3){ if(!IKEYS) IKEYS=MASTER.i.map(x=>norm(x)); const ix=new Set(); IKEYS.forEach((x,i)=>{ if(x===k||ingKey(MASTER.i[i])===k) ix.add(i); });
+    if(ix.size) for(let i=0;i<MASTER.r.length&&out.length<40;i++) if(ix.has(MASTER.r[i][2])) out.push(MASTER.r[i]); }
+  return out; }
+let IKEYS=null;
+
+// 理由のことばを、やさしく言いかえる
+function WHY(r){ const m=[[/出血/,'手術で、血が止まりにくくなります'],[/血圧低下/,'麻酔のあいだに、血圧が下がりすぎることがあります'],[/血栓/,'血のかたまり（血栓）が、できやすくなります'],[/乳酸アシドーシス/,'体に乳酸がたまる、重い副作用のおそれがあります'],[/ケトアシドーシス/,'体が酸性にかたむく、重い副作用のおそれがあります'],[/低血糖/,'手術の日は食事をとらないので、血糖が下がりすぎることがあります']];
+  const out=m.filter(x=>x[0].test(r)).map(x=>x[1]); return out.length?'<br><span class="why">（'+out.join('。')+'）</span>':''; }
+function classify(p){
+  if(/確認中/.test(p)) return 'ask';
+  if(/^処方元/.test(p)) return 'ask';
+  if(/休薬不要|休薬なし|休まない|継続/.test(p)&&!/医師/.test(p)) return 'ok';
+  if(/医師の指示|主治医|相談/.test(p)&&!/日|時間|週|当日|前日/.test(p.replace(/医師の指示.*/,''))) return 'ask';
+  return 'stop';
+}
+// ---- 漢方：会社の名前が無くても、むずかしい字でも、処方の名前で台帳を引く ----
+// 台帳は「芎→きゅう」「芩→ごん」などと、かなで書いてある。字のゆれ（龍・竜、蓮・連）もそろえる
+const KFIX=[[/芎/g,'きゅう'],[/薏/g,'よく'],[/芩/g,'ごん'],[/茹/g,'じょ'],[/蔯/g,'ちん'],[/龍/g,'竜'],[/蓮/g,'連'],[/己/g,'已']];
+const kkey=f=>{ let t=f.normalize('NFKC'); KFIX.forEach(x=>{ t=t.replace(x[0],x[1]); }); return norm(t); };
+let KROWS=null;
+function kampoRows(){ if(KROWS) return KROWS; KROWS=new Map();
+  MASTER.r.forEach(r=>{ const n=r[0].normalize('NFKC'), i=n.indexOf('エキス'); if(i<2) return;
+    const m=KMAK.find(x=>n.indexOf(x)===0); if(!m) return; const f=n.slice(m.length,i); if(!/[一-龠]/.test(f)) return;
+    const k=kkey(f); if(!KROWS.has(k)) KROWS.set(k,[]); KROWS.get(k).push({mk:m.replace(/[〔〕の]/g,''),f,r}); });
+  return KROWS; }
+// 入れた文字が漢方なら {f,rows} 。番号だけ（ツムラ19 など）なら {num:true} 。漢方でなければ null
+function kampoLookup(raw){ const u=raw.normalize('NFKC').replace(/\s+/g,''); const h=kampoHead(u);
+  // 番号（識別コード）で入れたとき：ツムラ19、TJ-19、KB-19、N19 など。表は添付文書の識別コードから作ってある
+  const NUMT=(typeof KNUM!=='undefined')?KNUM.c:null;
+  let nm=h.mk?h.rest.match(/^[\-ー\/]?0*([0-9]+)$/):null, key=nm?h.mk+nm[1]:null;
+  if(!key){ const m2=u.toUpperCase().match(/^(TAITM|[A-Z]{1,3})[\-ー]?0*([0-9]+)([A-Z]?)$/); if(m2) key=(m2[1]==='TJ'?'ツムラ':m2[1])+m2[2]+m2[3]; }
+  if(key){ const hit=NUMT&&NUMT[key];
+    if(hit){ const r2=kampoLookup(hit[0].replace(/FCエキス/,'エキス')); if(r2&&r2.rows){ r2.numName=hit[0]; return r2; } }
+    if(h.mk||/^(ツムラ|KB|EK|EKT|SG|TM|TAITM|TY|FC)/.test(key)) return {num:true};
+    return null; }
+  let rest=h.rest;
+  if(!/[一-龠]/.test(rest)) return null;
+  rest=rest.replace(/^漢方/,'').replace(/(エキス|顆粒|細粒|錠|カプセル|[0-9]).*$/,'');
+  const k=kkey(rest); if(k.length<2) return null;
+  const M=kampoRows(); let es=M.get(k)||M.get(k+'料')||(/料$/.test(k)&&M.get(k.slice(0,-1)))||null; if(!es) return null;
+  const mine=h.mk?es.filter(e=>e.mk===h.mk):[]; const use=mine.length?mine:es;
+  return {f:use[0].f,rows:use.map(e=>e.r).slice(0,40)}; }
+function lookup(raw){
+  let st=stem(raw), k=norm(st);
+  const res={raw,st,k,clinic:[],groups:[],master:[],ing:[]};
+  const kp=kampoLookup(raw);
+  if(kp&&kp.num){ res.kampoNum=true; res.k=norm(raw); return res; }
+  if(!kp&&k.length<2) return res;
+  if(kp){ res.master=kp.rows; res.st=st=kp.f; res.k=k=norm(kp.f); res.kampo=true; if(kp.numName) res.numName=kp.numName; }
+  else res.master=masterHits(k);
+  const ings=[...new Set(res.master.map(r=>r[2]>=0?MASTER.i[r[2]]:'').filter(Boolean))];
+  res.ing=ings; const ik=ings.map(ingKey).filter(x=>x.length>=3);
+  const hit=(keys)=>keys.some(x=>x===k||(k.length>=3&&(x.indexOf(k)===0||k.indexOf(x)===0)));
+  // 1) 当院の表：名前で
+  // oralAll の行（ステロイド）は飲み薬だけ。ings のある行（β遮断薬など）は、飲み薬の成分でも当てる
+  const oralHit=!/点眼|軟膏|クリーム|ローション|点鼻|吸入|外用|ゲル/.test(raw)&&res.master.some(m=>{const v=parseInt(m[1].slice(4,7),10);return v>=1&&v<=399;});
+  res.clinic=C.filter(r=>(!r.oralAll||oralHit||!res.master.length)&&(hit(r.keys)||(r.gkey.length>=3&&(r.gkey===k||r.gkey.indexOf(k)===0))));
+  res.by='name';
+  if(!res.clinic.length&&ik.length&&oralHit){ res.clinic=C.filter(r=>r.ikeys.length&&ik.some(x=>r.ikeys.some(y=>x.indexOf(y)===0))); if(res.clinic.length) res.by='cls'; }
+  // 2) 名前で無ければ、成分で
+  if(!res.clinic.length&&ik.length){ res.clinic=C.filter(r=>r.gkey.length>=3&&ik.some(x=>x===r.gkey||x.indexOf(r.gkey)===0||r.gkey.indexOf(x)===0)); res.by='ing'; }
+  // ほかの病院の資料
+  res.groups=G.filter(o=>hit(o.bkeys)||o.tkey===k||(k.length>=3&&o.tkey.indexOf(k)===0)||ik.some(x=>x===o.tkey)).map(o=>o.g);
+  return res;
+}
+const SRC=KUSURI.sources;
+// 大まかな分類のうち、「同じ分類だから医師に聞く」を出さないもの（医師が決める）。4490＝その他のアレルギー用薬
+const QUIET_CLASS=['4490'];
+// 添付文書に「手術の前の注意」が書いてあるか（薬価の番号の先頭7けた＝成分と剤形で引く）
+function surgOf(r){ if(typeof SURG==='undefined') return []; const seen=new Set(), out=[];
+  r.master.forEach(m=>(SURG.by[m[1].slice(0,7)]||[]).forEach(i=>{ if(!seen.has(i)){ seen.add(i); out.push(SURG.items[i]); } })); return out.slice(0,2); }
+// KEGG の医薬品グループで、当院の休薬の一覧の薬と「同じ種類」か。known＝成分がぜんぶ KEGG のグループに見つかった
+let KNOWN=null;
+function kclsOf(r){ if(typeof KCLS==='undefined') return {hit:[],known:false}; KNOWN=KNOWN||new Set(KCLS.known);
+  const parts=r.ing.flatMap(s=>s.split(/[・／\/]/)).map(s=>s.trim()).filter(Boolean), idx=new Set(); let all=parts.length>0;
+  parts.forEach(s=>{ const ks=[norm(s).replace(/[〔〕、,：:]/g,''),ingKey(s)]; let ok=false;
+    ks.forEach(k=>{ if(KCLS.hit[k]){ KCLS.hit[k].forEach(i=>idx.add(i)); ok=true; } else if(KNOWN.has(k)) ok=true; }); if(!ok) all=false; });
+  return {hit:[...idx].map(i=>KCLS.risk[i]).filter(x=>x.ex.length), known:all}; }
+// 何の薬か（大きな分け方）と、薬の種類。成分の次に出す（2026-12-07 院長の指示）。
+// よりどころ：KEGG 医薬品グループの大見出しと、すぐ上のグループ。KEGG に無い薬は、国の薬効分類名。添付文書の「薬効分類名」も、そのまま出す
+function whatOf(r){ const o={a:[],g:[],pm:'',by:''};
+  if(typeof KCLS==='undefined') return o;
+  if(KCLS.what){ const A=new Set(), Gs=new Set();
+    r.ing.slice(0,3).flatMap(s=>s.split(/[・／\/]/)).map(s=>s.trim()).filter(Boolean).forEach(s=>{
+      const k1=norm(s).replace(/[〔〕、,：:]/g,''), w=KCLS.what[k1]||KCLS.what[ingKey(s)]||KCLS.what[k1.replace(/遺伝子組換エ$/,'')];
+      if(w){ w[0].forEach(i=>A.add(KCLS.wn[i])); w[1].forEach(i=>Gs.add(KCLS.wn[i])); } });
+    o.a=[...A].slice(0,3); o.g=[...Gs].slice(0,3); if(o.a.length) o.by='kegg'; }
+  if(!o.a.length&&r.cls&&r.cls.names.length){ o.a=r.cls.names.slice(0,2); o.by='kuni'; }
+  if(KCLS.pm&&KCLS.pm.s&&r.master.length){ const oral=r.master.filter(m=>{const v=parseInt(m[1].slice(4,7),10);return v>=1&&v<=399;}), cnt=new Map();
+    (oral.length?oral:r.master).forEach(m=>{ const y=m[1]; let i=KCLS.pm.y[y]; if(i===undefined) i=KCLS.pm.y7[y.slice(0,7)]; if(i!==undefined) cnt.set(i,(cnt.get(i)||0)+1); });
+    const top=[...cnt].sort((x,y)=>y[1]-x[1])[0]; if(top) o.pm=KCLS.pm.s[top[0]]; }
+  return o; }
+function whatHtml(r){ const w=whatOf(r); let h='';
+  if(w.a.length) h+=`<div class="what">何の薬：<b>${esc(w.a.join('、'))}</b>${w.by==='kuni'?'<span class="src">（国の薬効分類）</span>':''}</div>`;
+  if(w.g.length) h+=`<div class="what">薬の種類：<b>${esc(w.g.join('、'))}</b></div>`;
+  if(w.pm) h+=`<div class="gen">添付文書の薬効分類名：${esc(w.pm)}</div>`;
+  return h; }
+function card(r,idx){
+  let cls='none', head='';
+  const sg=surgOf(r), kc=kclsOf(r);
+  // 薬の種類（薬価の番号の先頭3けた）と、その種類が休薬の表に出てくるか
+  // 薬価の番号の5〜7けた目：001〜399は飲み薬。飲み薬があれば、飲み薬の種類だけで見る（貼り薬などの種類にまどわされないように）
+  const oral=r.master.filter(m=>{const v=parseInt(m[1].slice(4,7),10);return v>=1&&v<=399;});
+  const cset=[...new Set((oral.length?oral:r.master).map(m=>m[1].slice(0,4)))];
+  // 「その他の…」という分類は、いろいろな薬のまとめ。同じ分類でも、はたらきが同じとはかぎらない
+  const wide=c=>/その他|他に分類/.test(KUSURI.className[c.slice(0,3)]||'');
+  const rset=cset.filter(c=>(KUSURI.riskClass[c]||[]).length);
+  r.cls={names:[...new Set(cset.map(c=>KUSURI.className[c.slice(0,3)]).filter(Boolean))].slice(0,2), risk:cset.filter(c=>!QUIET_CLASS.includes(c)).flatMap(c=>KUSURI.riskClass[c]||[]),
+    wide:rset.length>0&&rset.every(wide), quiet:cset.filter(c=>QUIET_CLASS.includes(c)).flatMap(c=>KUSURI.riskClass[c]||[])};
+  // 薬効分類が「腫瘍用薬」（42…）の薬は、KEGG で別の見出しに入っていても、抗がん剤としてあつかう（当院の一覧：各種の抗がん剤＝医師の指示）
+  if(!kc.hit.length&&typeof KCLS!=='undefined'&&cset.some(c=>c.slice(0,2)==='42')){ const o=KCLS.risk.find(x=>x.id==='SEC:抗悪性腫瘍薬'); if(o) kc.hit=[Object.assign({},o,{name:'腫瘍用薬（国の薬効分類）'})]; }
+  if(!r.clinic.length&&r.k.length>=2){
+    if(!r.master.length&&!r.groups.length) cls='none';
+    else if(!sg.length&&kc.hit.length&&kc.hit.every(k=>k.ex.every(x=>classify(x.p)==='ok'))) cls='ok';
+    else if(r.groups.length||sg.length||kc.hit.length||(!kc.known&&r.cls.risk.length)) cls='ask';
+    else cls='out';
+  }
+  if(r.clinic.length){
+    const order={stop:0,ask:1,ok:2}; const kinds=r.clinic.map(x=>classify(x.p)).sort((a,b)=>order[a]-order[b]); cls=kinds[0];
+  }
+  const tag={stop:'<span class="tag t-stop">休薬が必要</span>',ask:'<span class="tag t-ask">医師に報告する</span>',ok:'<span class="tag t-ok">休薬の必要なし</span>',out:'<span class="tag t-ok">休薬の必要なし</span>',none:'<span class="tag t-none">名前が見つからない</span>'}[cls];
+  // 「処方元に問い合わせる」＝当院の医師ではなく、その薬を出している医師に聞く（2026-12-06 院長の決定）
+  const toi=cls==='ask'&&(!r.clinic.length||r.clinic.some(x=>/^処方元/.test(x.p)));
+  let h=`<div class="drug ${cls}"><div>${toi?'<span class="tag t-ask">処方元に確認（医師に報告）</span>':tag}</div><h3>${esc(r.raw)}</h3>`;
+  if(r.numName) h+=`<div class="gen">番号から：${esc(r.numName)}</div>`;
+  if(r.ing.length) h+=`<div class="gen">成分：${esc(r.ing.slice(0,3).join('、'))}</div>`;
+  h+=whatHtml(r);
+  if(r.clinic.length){
+    const seen=new Set();
+    r.clinic.slice(0,4).forEach(x=>{ const key=x.p+'|'+x.r; if(seen.has(key)) return; seen.add(key);
+      const kd=classify(x.p);
+      if(kd==='ok') h+=`<div class="rule">手術の前でも、このお薬を休む必要はありません。</div>${x.msg?`<div class="say">${esc(x.msg)}</div>`:''}`;
+      else if(/^処方元/.test(x.p)) h+=`<div class="rule">休薬が必要かどうか、処方医に確認する必要があります。</div>${x.msg?`<div class="say"><b>${esc(x.msg)}</b></div>`:''}<div class="why">処方元への問い合わせは、医師が手紙を書いて行います。</div>`;
+      else if(kd==='ask') h+=`<div class="rule">休薬が必要かどうか、処方医に確認する必要があります。</div>`;
+      else h+=`<div class="rule">手術の前に、このお薬を休みます。</div><div class="say">休む期間：<b>${esc(x.p)}</b></div>${x.msg?`<div class="say">${esc(x.msg)}</div>`:''}`;
+      if(kd!=='ok'&&x.r&&x.r!=='—') h+=`<div class="say">休まないと心配なこと：<b>${esc(x.r)}</b>${WHY(x.r)}</div>`;
+      // 一覧のどの行に当たったかは、よりどころ。ふだんは、たたんでおく（2026-12-07 院長の指示）
+      const gname=x.g&&x.g!=='—'?x.g.replace(/[（(]\d{4}年\d+月に追加[）)]/g,''):'';
+      h+=`<details><summary>出典</summary><div class="why">・<a href="kyuyaku-ichiran.html">当院の休薬の一覧</a>の「${esc(gname||x.n)}」の行に、当たります。${gname?'<br>　この行のお薬：'+esc(x.n):''}${kd==='ask'&&!/^処方元/.test(x.p)&&!/^医師の指示$/.test(x.p.trim())?'<br>　一覧の書き方：'+esc(x.p):''}</div>${(x.ref||[]).map(t=>`<div class="why">・${esc(t)}</div>`).join('')}</details>`; });
+    if(r.by==='cls') h+=`<div class="match">※名前では見つからず、同じ種類の薬の行を出しています。</div>`;
+    if(r.by==='ing') h+=`<div class="match">※名前では見つからず、同じ成分の薬の行を出しています。</div>`;
+    if(sg.length) h+=`<div class="why">添付文書の記述（${esc(sg[0].s)}）：「${esc(sg[0].t)}」（${esc(sg[0].b)}、${esc(sg[0].r)}改訂）</div>`;
+  }else if(r.k.length<2){
+    h+=`<div class="why">名前が短すぎて、調べられません。</div>`;
+  }else if(!r.master.length&&!r.groups.length){
+    h+=`<div class="rule">このお薬の名前が、見つかりませんでした。</div><div class="say">${r.kampoNum?'この番号の漢方薬が、見つかりませんでした。番号を見直すか、名前（例：葛根湯）で入れてください。':'名前の書きまちがいがないか、見てください。合っていれば、医師に報告してください。'}</div>`;
+  }else if(cls==='ok'){
+    h+=`<div class="rule">手術の前でも、このお薬を休む必要はありません。</div><div class="why">同じ種類の薬（${esc(kc.hit[0].cls)}）が、<a href="kyuyaku-ichiran.html">当院の休薬の一覧</a>で「休薬不要」です（${esc(KCLS.src)}で、このお薬は「${esc(kc.hit[0].name)}」に入ります）。</div>`;
+  }else if(r.groups.length){
+    h+=`<div class="rule"><a href="kyuyaku-ichiran.html">当院の休薬の一覧</a>には載っていませんが、ほかの病院の休薬の表には載っています。休薬が必要かどうか、処方医に確認する必要があります。</div>`;
+    const w=r.groups[0].rows.filter(x=>x.p).slice(0,3);
+    if(w.length) h+=`<div class="say">ほかの病院の例：${w.map(x=>esc((SRC[x.s]||{}).short||x.s)+'「<b>'+esc(x.p)+'</b>」').join('、')}</div>`;
+  }else if(sg.length){
+    h+=`<div class="rule"><a href="kyuyaku-ichiran.html">当院の休薬の一覧</a>には載っていませんが、このお薬の添付文書に、手術についての注意が書いてあります。休薬が必要かどうか、処方医に確認する必要があります。</div>`
+      +sg.map(x=>`<div class="say">添付文書（${esc(x.s)}）：「<b>${esc(x.t)}</b>」<span class="why">${esc(x.b)}、${esc(x.r)}改訂</span></div>`).join('');
+  }else if(kc.hit.length){
+    const k0=kc.hit[0];
+    h+=`<div class="rule"><a href="kyuyaku-ichiran.html">当院の休薬の一覧</a>には、載っていません。ただ、同じ種類の薬（${esc(k0.cls)}）が、一覧にあります。休薬が必要かどうか、処方医に確認する必要があります。</div>
+      <div class="say">一覧にある、同じ種類の薬の例：${k0.ex.slice(0,3).map(x=>esc(x.g)+'「<b>'+esc(x.p)+'</b>」').join('、')}</div>
+      <details><summary>「同じ種類」の出典</summary><div class="why">${k0.name.indexOf('腫瘍用薬')===0?'国が付けている薬の番号（薬効分類）で、このお薬は「腫瘍用薬」に入ります。当院の一覧では、抗がん剤は「処方元の医師に確認（医師に報告する）」です。':esc(KCLS.src)+'で、このお薬は「'+esc(k0.name)+'」に入ります。'+esc(KCLS.got)+' に取った写しで調べています。'}このお薬の添付文書には、手術についての注意は見つかりませんでした。</div></details>`;
+  }else if(kc.known){
+    h+=`<div class="rule">手術の前でも、このお薬を休む必要はありません。</div>
+      <div class="why"><a href="kyuyaku-ichiran.html">当院の休薬の一覧</a>にも、ほかの4つの病院の休薬の表にも、載っていません。</div>
+      <div class="why">添付文書に、手術についての注意は見つかりませんでした。同じ種類の薬も、一覧にありません（${esc(KCLS.src)}で調べました）。気になるときは、医師に報告してください。</div>`;
+  }else if(r.cls.risk.length){
+    const ex=esc(r.cls.risk.slice(0,3).join('、')), cn=esc(r.cls.names.join('／'));
+    h+=`<div class="rule"><a href="kyuyaku-ichiran.html">当院の休薬の一覧</a>には、載っていません。${r.cls.wide?'念のため、休薬が必要かどうか、処方医に確認する必要があります。':'ただ、近い仲間の薬が、一覧にあるかもしれません。休薬が必要かどうか、処方医に確認する必要があります。'}</div>
+      <details><summary>機械が、そう考えたわけ</summary><div class="why">国が付けている薬の番号（薬効分類）で、このお薬は「${cn}」に入ります。同じ番号の薬が、一覧にあります（${ex}）。<br>国の分け方は、医師の考える分け方（抗ロイコトリエン薬、など）より、大まかです。はたらきが同じとは、かぎりません。</div></details>`;
+  }else{
+    h+=`<div class="rule">手術の前でも、このお薬を休む必要はありません。</div>
+      <div class="why"><a href="kyuyaku-ichiran.html">当院の休薬の一覧</a>にも、ほかの4つの病院の休薬の表にも、載っていません。</div>
+      <div class="why">新しい薬などで、気になるときは、医師に報告してください。</div>
+      ${r.cls.quiet.length?`<details><summary>くわしく</summary><div class="why">国が付けている薬の番号（薬効分類）では、「${esc(r.cls.names.join('／'))}」に入ります。同じ番号の薬が、一覧にあります（${esc(r.cls.quiet.slice(0,3).join('、'))}）。ただ、この番号は大まかな分け方で、はたらきが同じとはかぎりません。そのため、このお薬には当てはめていません。</div></details>`:''}`;
+  }
+  if(r.groups.length){
+    h+=`<details><summary>ほかの病院の資料では（参考・${r.groups.length}件）</summary>`;
+    r.groups.slice(0,3).forEach(g=>{ g.rows.slice(0,8).forEach(w=>{
+      h+=`<div class="ref"><b>${esc((SRC[w.s]||{}).short||w.s)}</b>　${esc(w.b)}：<b>${esc(w.p||'—')}</b>${w.r?'　再開：'+esc(w.r):''}${w.n?'<br>'+esc(w.n):''}</div>`; }); });
+    h+=`<div class="why" style="margin-top:6px">ほかの病院の決まりです。当院の決まりではありません。</div></details>`;
+  }
+  return h+'</div>';
+}
+// ---- 併用禁忌（添付文書のデータ。外のサイトには送らない）----
+// その薬の添付文書のまとまりを探す（薬価の番号の先頭7けた＝成分と飲み方、で当てる。無ければ成分の名前で）
+function labelsOf(r){
+  const y=new Set(r.master.map(m=>m[1].slice(0,7))), ik=r.ing.map(ingKey).filter(x=>x.length>=3);
+  let g=KINKI.groups.filter(o=>o.yj7.some(c=>y.has(c)));
+  if(!g.length&&!r.master.length) g=KINKI.groups.filter(o=>o.gk&&(ik.includes(o.gk)||o.gk===r.k));
+  return g;
+}
+// 相手の薬が、禁忌の欄の名前に当たるか
+function hitKeys(keys,r){
+  const mine=[r.k].concat(r.ing.map(ingKey)).filter(x=>x&&x.length>=3);
+  // 前の方が同じ、という当て方は、長さの差が3字までのときだけ（「ボノプラザン」が、合剤の「ボノプラザン・アモキシシリン・…」に当たらないように）
+  return keys.some(k=>mine.some(m=>m===k||(k.length>=4&&m.length>=4&&Math.abs(k.length-m.length)<=3&&(m.indexOf(k)===0||k.indexOf(m)===0))));
+}
+// 剤型（薬価の番号から）：飲み薬・注射・吸入・坐剤など・点鼻点耳・目薬・塗り薬・口の中
+const FORM_JA={oral:'飲み薬',inj:'注射',inhal:'吸入',ext:'坐剤など',nose:'点鼻・点耳',eye:'目薬',skin:'塗り薬',mouth:'口の中の薬'};
+function formsOf(r){
+  const f=new Set();
+  r.master.forEach(m=>{ const y=m[1], n=parseInt(y.slice(4,7),10), c=y.slice(0,3);
+    if(!(n>=0)) return;
+    if(n<400) f.add('oral'); else if(n<700) f.add('inj');
+    else if(c==='131') f.add('eye'); else if(c==='132') f.add('nose'); else if(c[0]==='2'&&c[1]==='6') f.add('skin');
+    else if(c==='239') f.add('mouth'); else if(c==='229'||c==='225'||c==='222') f.add('inhal'); else f.add('ext'); });
+  return [...f];
+}
+const FORM_RE={oral:/経口|錠|内服|内用|カプセル|ゲル/,inj:/注射|静注|点滴/,inhal:/吸入/,ext:/坐剤|注腸|外用|貼付|経皮/,nose:/点鼻|外用/,eye:/点眼|外用/,skin:/外用|軟膏|クリーム|皮膚/,mouth:/口腔|外用/};
+// 禁忌の欄に書かれた相手に、この薬の剤型が当たるか。当たらない・わからない時は、その理由を返す
+function weakWhy(text,r){
+  const f=formsOf(r); if(!f.length) return '';
+  const m=text.match(/[（(]([^（）()]*(?:注射剤|経口剤|吸入剤|坐剤|注腸剤|外用剤|錠剤|ゲル剤|点眼|点鼻|内服)[^（）()]*)[）)]/);
+  const ja=f.map(x=>FORM_JA[x]).join('・');
+  if(m){ const hit=f.some(x=>FORM_RE[x].test(m[1])), ex=/除く/.test(m[1]);
+    if(ex?hit&&f.every(x=>FORM_RE[x].test(m[1])):!hit) return `${r.raw}は「${ja}」です。添付文書は、相手を「${m[1]}」と書いています。`;
+    return ''; }
+  if(f.every(x=>x==='nose'||x==='eye'||x==='skin'||x==='mouth')) return `${r.raw}は「${ja}」です。添付文書には、剤型の区別が書かれていません。`;
+  return '';
+}
+// 種類で書かれた相手（「MAO阻害剤」など）。どの薬がその種類に入るかは、下の KCLASS で決めている。s がよりどころ（2026-12-06 に KEGG・添付文書・蔵書と突き合わせた）。s の無い種類は、まだ、よりどころが無い
+// 表のもと：_tools_build/class_members.txt
+const KCLASS=[{"n":"MAO阻害剤","w":["MAO","モノアミン酸化酵素"],"m":["セレギリン","ラサギリン","サフィナミド"],"s":"KEGG 医薬品グループ（jp08330、2026年12月5日に取得）の「MAO阻害薬」DG01568。ただしイソニアジドは、添付文書が自分を「結核化学療法剤」と書いているので、入れていません"},{"n":"硝酸剤・NO供与剤","w":["硝酸剤","硝酸薬","NO供与"],"m":["ニトログリセリン","硝酸イソソルビド","一硝酸イソソルビド","ニコランジル","亜硝酸アミル","ニトロプルシド"],"s":"KEGG 医薬品グループ（jp08330、2026年12月5日に取得）の「硝酸系血管拡張薬」DG01657。ニトロプルシドは、このグループに無く、この道具で足したものです"},{"n":"PDE5阻害薬","w":["ホスホジエステラーゼ5阻害","PDE5阻害"],"m":["シルデナフィル","バルデナフィル","タダラフィル"],"s":"添付文書（PMDA 2026年12月1日版）の薬効分類名が「ホスホジエステラーゼ5阻害剤（薬）」の薬"},{"n":"sGC刺激剤","w":["sGC刺激","グアニル酸シクラーゼ刺激"],"m":["リオシグアト","ベルイシグアト"],"s":"KEGG 医薬品グループ（jp08330、2026年12月5日に取得）の「グアニル酸シクラーゼ活性化薬」DG03006"},{"n":"カテコールアミン製剤","w":["カテコールアミン製剤"],"m":["アドレナリン","ノルアドレナリン","イソプレナリン","ドパミン","ドブタミン"],"s":"添付文書（PMDA 2026年12月1日版）の併用禁忌の文が、この種類の例として挙げている薬（アドレナリン、イソプレナリン、ノルアドレナリン）。ドパミンとドブタミンは、KEGG 医薬品グループ「カテコールアミン系強心薬」DG01699 によります。KEGG にあるデノパミン・ドカルパミン・メチルドパは、添付文書の薬効分類名が別（心機能改善剤・経口ドパミンプロドラッグ・血圧降下剤）なので、入れていません"},{"n":"トリプタン系（5-HT1B/1D受容体作動薬）","w":["5-HT1B/1D受容体作動"],"m":["スマトリプタン","ゾルミトリプタン","エレトリプタン","リザトリプタン","ナラトリプタン"],"s":"KEGG 医薬品グループ（jp08330、2026年12月5日に取得）の「トリプタン系薬剤」DG01943"},{"n":"エルゴタミン製剤・麦角アルカロイド","w":["エルゴタミン製剤","エルゴタミン誘導体","麦角アルカロイド"],"m":["エルゴタミン","ジヒドロエルゴタミン","エルゴメトリン","メチルエルゴメトリン"],"s":"添付文書（PMDA 2026年12月1日版）の併用禁忌の文（トリプタン各剤、ボリコナゾール）が、名前を挙げている薬（エルゴタミン、ジヒドロエルゴタミン、エルゴメトリン、メチルエルゴメトリン）。KEGG「麦角アルカロイド」DG01964 にあるカベルゴリン・ブロモクリプチン・ペルゴリド・ニセルゴリンは、添付文書の文に挙げられていないので、入れていません"},{"n":"クラスIa抗不整脈薬","w":["クラスIa抗不整脈","クラスIA抗不整脈"],"m":["キニジン","プロカインアミド","ジソピラミド","シベンゾリン","ピルメノール"],"s":"KEGG 医薬品グループ（jp08330、2026年12月5日に取得）の「クラスIa抗不整脈薬」DG01649"},{"n":"クラスIII抗不整脈薬","w":["クラスIII抗不整脈"],"m":["アミオダロン","ソタロール","ニフェカラント"],"s":"KEGG 医薬品グループ（jp08330、2026年12月5日に取得）の「クラスIII抗不整脈薬」DG01648"},{"n":"HIVプロテアーゼ阻害剤","w":["HIVプロテアーゼ阻害"],"m":["リトナビル","ロピナビル","アタザナビル","ダルナビル","ホスアンプレナビル"],"s":"KEGG 医薬品グループ（jp08330、2026年12月5日に取得）の「HIVプロテアーゼ阻害薬」DG01647"},{"n":"アゾール系抗真菌剤","w":["アゾール系抗真菌"],"m":["イトラコナゾール","フルコナゾール","ホスフルコナゾール","ボリコナゾール","ポサコナゾール","ミコナゾール","イサブコナゾニウム"],"s":"蔵書『抗菌薬・消毒薬Q&A 第2版』（2010年）p.36、p.128-129（フルコナゾール、ホスフルコナゾール、イトラコナゾール、ボリコナゾール、ミコナゾール）。ポサコナゾールとイサブコナゾニウムは、本より新しい薬で、この道具で足したものです"},{"n":"三環系抗うつ剤","w":["三環系抗うつ"],"m":["アミトリプチリン","イミプラミン","クロミプラミン","ノルトリプチリン","アモキサピン","トリミプラミン","ロフェプラミン","ドスレピン"],"s":"KEGG 医薬品グループ（jp08330、2026年12月5日に取得）の「三環系抗うつ薬」DG01728 と、蔵書『類似薬の使い分け 改訂版』（2014年）p.251「主に用いられる抗うつ薬の分類」"},{"n":"四環系抗うつ剤","w":["四環系抗うつ"],"m":["マプロチリン","ミアンセリン","セチプチリン"],"s":"蔵書『類似薬の使い分け 改訂版』（2014年）p.251「主に用いられる抗うつ薬の分類」。KEGG「四環系抗うつ薬」DG01729 はミルタザピンも入れていますが、添付文書と蔵書は別の種類（NaSSA）と書いているので、入れていません"},{"n":"SSRI","w":["選択的セロトニン再取り込み阻害"],"m":["フルボキサミン","パロキセチン","セルトラリン","エスシタロプラム"],"s":"KEGG 医薬品グループ（jp08330、2026年12月5日に取得）の「選択的セロトニン再取り込み阻害薬」DG01659 と、蔵書『類似薬の使い分け 改訂版』（2014年）p.251「主に用いられる抗うつ薬の分類」"},{"n":"SNRI","w":["セロトニン・ノルアドレナリン再取り込み阻害"],"m":["ミルナシプラン","デュロキセチン","ベンラファキシン"],"s":"KEGG 医薬品グループ（jp08330、2026年12月5日に取得）の「セロトニン・ノルアドレナリン再取り込み阻害薬」DG01658 と、蔵書『類似薬の使い分け 改訂版』（2014年）p.251「主に用いられる抗うつ薬の分類」"},{"n":"チアジド系利尿剤","w":["チアジド系利尿"],"m":["トリクロルメチアジド","ヒドロクロロチアジド","ベンチルヒドロクロロチアジド"],"s":"KEGG 医薬品グループ（jp08330、2026年12月5日に取得）の「チアジド系利尿薬」DG01749"},{"n":"チアジド系類似剤","w":["チアジド系類似"],"m":["インダパミド","トリパミド","メフルシド"],"s":"KEGG 医薬品グループ（jp08330、2026年12月5日に取得）の「チアジド類似利尿薬」DG02992"},{"n":"ループ利尿剤","w":["ループ利尿"],"m":["フロセミド","トラセミド","アゾセミド","ブメタニド"],"s":"KEGG 医薬品グループ（jp08330、2026年12月5日に取得）の「ループ利尿薬」DG01748"},{"n":"カリウム保持性利尿薬","w":["カリウム保持性利尿"],"m":["スピロノラクトン","トリアムテレン","カンレノ酸"],"s":"添付文書（PMDA 2026年12月1日版）の併用禁忌の文（タクロリムス、エプレレノン、エサキセレノン）が、名前を挙げている薬（スピロノラクトン、トリアムテレン、カンレノ酸カリウム）"},{"n":"ミネラルコルチコイド受容体拮抗薬","w":["ミネラルコルチコイド受容体拮抗","アルドステロン拮抗"],"m":["スピロノラクトン","エプレレノン","エサキセレノン","フィネレノン"],"s":"添付文書（PMDA 2026年12月1日版）の薬効分類名（エプレレノン「選択的ミネラルコルチコイド受容体拮抗薬」、エサキセレノン「選択的ミネラルコルチコイド受容体ブロッカー」、フィネレノン「非ステロイド型選択的ミネラルコルチコイド受容体拮抗薬」、スピロノラクトン「抗アルドステロン性利尿・降圧剤」）"},{"n":"ACE阻害薬","w":["アンジオテンシン変換酵素阻害"],"m":["エナラプリル","イミダプリル","ペリンドプリル","リシノプリル","テモカプリル","カプトプリル","アラセプリル","デラプリル","シラザプリル","ベナゼプリル","キナプリル","トランドラプリル"],"s":"KEGG 医薬品グループ（jp08330、2026年12月5日に取得）の「アンジオテンシン変換酵素(ACE)阻害薬」DG01501"},{"n":"カルバペネム系抗生物質","w":["カルバペネム系"],"m":["パニペネム","メロペネム","イミペネム","ビアペネム","ドリペネム","テビペネム"],"s":"KEGG 医薬品グループ（jp08330、2026年12月5日に取得）の「カルバペネム」DG01458"},{"n":"テトラサイクリン系抗生物質","w":["テトラサイクリン系"],"m":["テトラサイクリン","デメチルクロルテトラサイクリン","ドキシサイクリン","ミノサイクリン","オキシテトラサイクリン"],"s":"KEGG 医薬品グループ（jp08330、2026年12月5日に取得）の「テトラサイクリン系抗生物質」DG01197。ただしチゲサイクリンは、添付文書が「グリシルサイクリン系」と書いているので、入れていません"},{"n":"プロトンポンプ阻害剤","w":["プロトンポンプ阻害"],"m":["オメプラゾール","ランソプラゾール","ラベプラゾール","エソメプラゾール","ボノプラザン"],"s":"KEGG 医薬品グループ（jp08330、2026年12月5日に取得）の「プロトンポンプ阻害薬 (PPI)」DG01646。ボノプラザンは、添付文書の薬効分類名にも「プロトンポンプインヒビター」と書かれています"},{"n":"ブチロフェノン系の抗精神病薬","w":["ブチロフェノン系"],"m":["ハロペリドール","ブロムペリドール","スピペロン","チミペロン","ピパンペロン","ドロペリドール"],"s":"KEGG 医薬品グループ（jp08330、2026年12月5日に取得）の「ブチロフェノン誘導体」DG01940"},{"n":"フェノチアジン系の抗精神病薬","w":["フェノチアジン系"],"m":["クロルプロマジン","レボメプロマジン","プロクロルペラジン","ペルフェナジン","フルフェナジン","プロペリシアジン"],"s":"KEGG 医薬品グループ（jp08330、2026年12月5日に取得）の「フェノチアジン系抗精神病薬」DG01905"},{"n":"イミノジベンジル系の抗精神病薬","w":["イミノジベンジル系"],"m":["クロカプラミン","モサプラミン"],"s":"この種類は、アドレナリンの添付文書（PMDA 2026年12月1日版）の併用禁忌に出てきます。入れてある薬は、どれも、その薬自身の添付文書の併用禁忌に「アドレナリン」と書かれています（クロカプラミン、モサプラミン）"},{"n":"セロトニン・ドパミン拮抗薬","w":["セロトニン・ドパミン拮抗"],"m":["リスペリドン","パリペリドン","ペロスピロン","ブロナンセリン","ルラシドン"],"s":"この種類は、アドレナリンの添付文書（PMDA 2026年12月1日版）の併用禁忌に出てきます。入れてある薬は、どれも、その薬自身の添付文書の併用禁忌に「アドレナリン」と書かれています（リスペリドン、パリペリドン、ペロスピロン、ブロナンセリン、ルラシドン）"},{"n":"多元受容体標的化抗精神病薬","w":["多元受容体標的化"],"m":["クエチアピン","オランザピン","クロザピン","アセナピン"],"s":"この種類は、アドレナリンの添付文書（PMDA 2026年12月1日版）の併用禁忌に出てきます。入れてある薬は、どれも、その薬自身の添付文書の併用禁忌に「アドレナリン」と書かれています（クエチアピン、オランザピン、クロザピン、アセナピン）"},{"n":"ドパミン受容体部分作動薬","w":["ドパミン受容体部分作動"],"m":["アリピプラゾール","ブレクスピプラゾール"],"s":"この種類は、アドレナリンの添付文書（PMDA 2026年12月1日版）の併用禁忌に出てきます。入れてある薬は、どれも、その薬自身の添付文書の併用禁忌に「アドレナリン」と書かれています（アリピプラゾール、ブレクスピプラゾール）"},{"n":"α遮断薬","w":["α遮断"],"m":["プラゾシン","ドキサゾシン","ウラピジル","タムスロシン","テラゾシン","シロドシン","ブナゾシン","ナフトピジル","フェントラミン"],"s":"KEGG 医薬品グループ（jp08330、2026年12月5日に取得）の「α1-アドレナリン受容体拮抗薬」DG01457 とフェントラミン DG00280 のうち、PMDA（2026年12月1日版）に添付文書がある薬。同じグループにあるオランザピン・ニセルゴリン・イフェンプロジルは、添付文書の薬効分類名が別なので、入れていません。α遮断とβ遮断の両方を持つ薬（カルベジロール、ラベタロール、アロチノロールなど）も、入れていません。2026年12月6日に、院長の判断で足しました"},{"n":"β刺激薬","w":["β刺激"],"m":["サルブタモール","テルブタリン","フェノテロール","トリメトキノール","ツロブテロール","サルメテロール","ホルモテロール","クレンブテロール","プロカテロール","インダカテロール","オロダテロール","ビランテロール","リトドリン","イソクスプリン"],"s":"KEGG 医薬品グループ（jp08330、2026年12月5日に取得）の「β2-アドレナリン受容体作動薬」DG01452 のうち、PMDA（2026年12月1日版）に添付文書がある薬。吸入の合剤に入っている成分も当たります。β3の薬（ミラベグロン、ビベグロン）は、入れていません。プソイドエフェドリン（ディレグラ）も、添付文書に名前が無く、院長の判断（2026年12月6日）で入れていません。なお、相手の薬の添付文書では、アドレナリンは多くが「併用注意」です（「併用禁忌」と書くのはフェノテロールだけでした）。2026年12月6日に、院長の判断で足しました"}].map(c=>({n:c.n,w:c.w,s:c.s||'',mk:c.m.map(norm)}));
+const KCSRC=n=>{ const c=KCLASS.find(x=>x.n===n); return c?c.s:''; };
+function classHit(t,r){
+  if(/以下の/.test(t)) return ''; // 「以下の◯◯剤」は、書かれた薬だけ、という意味なので広げない
+  const parts=[]; r.ing.forEach(i=>i.split(/[・\/]/).forEach(q=>{ const k=ingKey(q); if(k.length>=3){ parts.push(k); const k2=k.replace(/^(dl|l|d)(?=[ァ-ヶ])/,''); if(k2!==k&&k2.length>=3) parts.push(k2); } }));
+  if(!parts.length) return '';
+  for(const c of KCLASS){ if(c.w.some(w=>t.indexOf(w)>=0)&&c.mk.some(m=>parts.some(q=>q===m||q.indexOf(m)===0))) return c.n; }
+  return '';
+}
+function kinki(list){
+  const out=[], seen=new Set();
+  list.forEach(a=>{ labelsOf(a).forEach(g=>g.ci.forEach(c=>{ list.forEach(b=>{ if(b===a) return;
+    const nh=hitKeys(c.k,b), cl=nh?'':classHit(c.t,b);
+    if(nh||cl){ const key=[a.raw,b.raw].sort().join('|'); if(seen.has(key)) return; seen.add(key);
+      out.push({a:a.raw,b:b.raw,t:c.t,s:c.s,m:c.m,src:g.b,rev:g.rev,weak:weakWhy(c.t,b),cls:cl,clsWho:b.raw}); } }); })); });
+  return out;
+}
+// 当院でよく出す薬と、入れた薬の組み合わせ
+function kinkiClinic(list){
+  const out=[], seen=new Set();
+  KINKI.clinic.forEach(cd=>{
+    if(notClinic(cd.g)) return;
+    const fake=lookup(cd.n[0]); if(list.some(r=>r.k===fake.k||r.ing.some(i=>fake.ing.includes(i)))) return; // もう入っている薬は、上の判定に出る
+    const nm=cd.n.slice(0,2).join('・');
+    labelsOf(fake).forEach(g=>g.ci.forEach(c=>list.forEach(b=>{ const nh=hitKeys(c.k,b), cl=nh?'':classHit(c.t,b); if(nh||cl){ const key=cd.g+'|'+b.raw; if(seen.has(key)) return; seen.add(key);
+      // 添付文書がアドレナリン入り（エピレナミン含有）の製品のものなら、名前に「E入りのみ」と付ける。ふつうのキシロカインの話ではないため（2026-12-06）
+      const nmE=(/エピレナミン/.test(g.b)&&!/アドレナリン/.test(cd.g))?nm+'のE入りのみ':nm;
+      out.push({a:cd.g+'（'+nmE+'）',an:nmE,g:cd.g,b:b.raw,t:c.t,s:c.s,m:c.m,src:g.b,rev:g.rev,weak:weakWhy(c.t,b),clinic:1,cls:cl,clsWho:b.raw}); } })));
+    // 逆むき：入れた薬の添付文書に、当院の薬が書かれている
+    list.forEach(b=>labelsOf(b).forEach(g=>g.ci.forEach(c=>{ const nh=hitKeys(c.k,fake), cl=nh?'':classHit(c.t,fake); if(nh||cl){ const key=cd.g+'|'+b.raw; if(seen.has(key)) return; seen.add(key);
+      // 相手の添付文書が「カテコールアミン」「アドレナリン」と書いていて当たった時も、E入りだけの話
+      const nmR=(!/アドレナリン/.test(cd.g)&&/カテコールアミン|アドレナリン|エピネフリン|エピレナミン/.test(c.t))?nm+'のE入りのみ':nm;
+      out.push({a:cd.g+'（'+nmR+'）',an:nmR,g:cd.g,b:b.raw,t:c.t,s:c.s,m:c.m,src:g.b,rev:g.rev,weak:weakWhy(c.t,fake),clinic:1,cls:cl,clsWho:nm}); } })));
+  });
+  return out;
+}
+// 画面に出す：同じ相手・同じ内容のものは、1枚にまとめる
+function kinkiHtml(arr,emptyMsg,word,cls){
+  word=word||'併用禁忌'; cls=cls||'kin';
+  const strong=arr.filter(x=>!x.weak), weak=arr.filter(x=>x.weak);
+  const sq=t=>(t||'').replace(/[\s。、．.]/g,'');
+  const gs=[]; strong.forEach(x=>{ const key=(x.clinic?x.b:x.a+'|'+x.b)+'|'+sq(x.s)+'|'+(x.cls||''); let g=gs.find(o=>o.key===key); if(!g){ g={key,items:[]}; gs.push(g); } g.items.push(x); });
+  let h=gs.map(g=>{ const x=g.items[0], n=g.items.length;
+    const head=n>1?`お薬 ${n}種類 と ${esc(x.b)}`:`${esc(x.a)} と ${esc(x.b)}`;
+    const names=n>1?`<div class="say">お薬の名前：${g.items.map(i=>esc(i.an)).join('、')}</div>`:'';
+    const srcs=[]; g.items.forEach(i=>{ if(!srcs.some(o=>o.src===i.src)) srcs.push(i); });
+    const src=srcs.map(i=>`<div class="why">添付文書（${esc(i.src)}、${esc(i.rev)}改訂）の「${word}」の欄：${esc(i.t)}</div>`).join('');
+    return `<div class="${cls}"><b>${word}</b>：${head}${names}<div class="say">${esc(x.s||'')}</div><div class="why">${esc(x.m||'')}</div>${x.cls?`<div class="why"><b>種類で当てたものです。</b>添付文書は、相手を薬の名前ではなく、「${esc(x.cls)}」という種類で書いています。${[...new Set(g.items.map(i=>i.clsWho))].map(esc).join('、')} がこの種類に入る、というのは、${KCSRC(x.cls)?'次の出典によります：'+esc(KCSRC(x.cls))+'。':'この道具の表による判断で、まだ、出典の資料がありません。処方元の医師に確認が必要です。医師に報告してください。'}</div>`:''}<details><summary>もとの添付文書の文を見る（${srcs.length}件）</summary>${src}</details></div>`; }).join('');
+  if(!gs.length) h=`<p class="note">${emptyMsg}</p>`;
+  if(weak.length) h+=`<details class="kinweak"><summary>成分の名前は同じですが、剤型がちがうもの（${weak.length}件）</summary><p class="note">${word}に当たらない見こみですが、ここでは決めていません。気になるときは、医師・薬剤師に聞きます。</p>${weak.map(x=>`<div class="ref"><b>${esc(x.clinic?x.an:x.a)} と ${esc(x.b)}</b><br>${esc(x.weak)}<br>添付文書：${esc(x.src)}（${esc(x.rev)}改訂）</div>`).join('')}</details>`;
+  return h;
+}
+// ---- 併用注意（当院でよく出す薬と、入れた薬の組み合わせだけ）----
+// カルテによく出てくるが、当院からは処方しない薬（他院の薬として書かれている）。2026-12-06 院長に確認済み
+const NOT_CLINIC=['アムロジピン','ロスバスタチン','レボチロキシン','アスピリン','アトルバスタチン'].map(norm);
+const notClinic=g=>{ const k=norm(g); return NOT_CLINIC.some(x=>k.indexOf(x)===0); };
+// 黄色で目立たせる組み合わせ（案。院長が決める）。これに当たらない併用注意は、折りたたむ
+const G_MACRO=['クラリスロマイシン','アジスロマイシン','ロキシスロマイシン','エリスロマイシン'];
+const G_QUINO=['ラスクフロキサシン','ガレノキサシン','レボフロキサシン','トスフロキサシン','シタフロキサシン','モキシフロキサシン'];
+const G_NSAID=['ロキソプロフェン','ジクロフェナク','イブプロフェン','セレコキシブ','ナプロキセン'];
+const G_METAL=['酸化マグネシウム','水酸化マグネシウム','水酸化アルミニウム','クエン酸第一鉄','フマル酸第一鉄','硫酸鉄','ピロリン酸第二鉄','クエン酸第二鉄'];
+// フェニル酢酸系・プロピオン酸系の痛み止め。よりどころ：KEGG 医薬品グループ「フェニル酢酸系抗炎症薬」DG01898、「プロピオン酸系抗炎症薬」DG01908（台帳にある薬）
+const G_NSAID_PA=['ジクロフェナク','フェルビナク','ブロムフェナク','イブプロフェン','ナプロキセン','ケトプロフェン','フルルビプロフェン','ロキソプロフェン'];
+const PICK=[
+ {c:G_MACRO,p:['ワルファリン'],w:'ワーファリンの作用が強まることがあります'},
+ {c:G_MACRO,p:['テオフィリン','アミノフィリン','ジゴキシン','メチルジゴキシン','カルバマゼピン','シクロスポリン','タクロリムス','コルヒチン'],w:'相手のお薬の血中濃度が上がることがあります'},
+ {c:G_QUINO,p:['ワルファリン'],w:'ワーファリンの作用が強まることがあります'},
+ {c:G_QUINO,p:['テオフィリン','アミノフィリン'],w:'テオフィリンの作用が強まることがあります'},
+ {c:G_QUINO.concat(['セフジニル']),p:G_METAL,w:'抗菌薬の効き目が落ちます。飲む時間をずらします'},
+ {c:G_NSAID,p:['ワルファリン','ダビガトラン','リバーロキサバン','アピキサバン','エドキサバン'],w:'出血しやすくなります'},
+ {c:G_NSAID,p:['炭酸リチウム','メトトレキサート'],w:'相手のお薬の血中濃度が上がることがあります'},
+ // 2026-12-06 院長の決定で追加。よりどころ：ラスビック・レボフロキサシン・ジェニナックの添付文書（併用注意）、蔵書『抗菌薬・消毒薬Q&A 第2版』p.67、『類似薬の使い分け 改訂版』p.129
+ {c:G_QUINO,p:G_NSAID_PA,w:'けいれんを起こすおそれがあります'},
+ {c:G_NSAID_PA,p:G_QUINO,w:'けいれんを起こすおそれがあります'}
+].map(r=>({c:r.c.map(norm),p:r.p.map(norm),w:r.w}));
+const pickOf=(g,b)=>{ const cg=norm(g), bk=b.ing.map(norm).concat([b.k]); return PICK.find(r=>r.c.some(x=>cg.indexOf(x)>=0)&&r.p.some(x=>bk.some(y=>y&&y.indexOf(x)>=0))); };
+// 「マグネシウム、鉄を含有する製剤」のように、種類で書かれた相手（金属の入った薬）を当てる
+const G_METAL_N=G_METAL.map(norm);
+const metalHit=(t,b)=>{ const bk=b.ing.map(norm); const m=['マグネシウム','アルミニウム','鉄'].filter(x=>bk.some(y=>G_METAL_N.some(g=>y.indexOf(g)>=0)&&y.indexOf(norm(x))>=0)); return m.some(x=>t.indexOf(x)>=0)&&/含有|制酸剤|鉄剤/.test(t); };
+// 「第Xa因子阻害剤」と種類で書かれた相手を当てる
+const G_XA=['リバーロキサバン','アピキサバン','エドキサバン'].map(norm);
+// 「フェニル酢酸系、プロピオン酸系非ステロイド性消炎鎮痛剤」と種類で書かれた相手を当てる
+const G_NSAID_PA_N=G_NSAID_PA.map(norm);
+const nsaidHit=(t,b)=>/(フェニル酢酸系|プロピオン酸系).*消炎鎮痛/.test(t)&&b.ing.map(norm).some(y=>G_NSAID_PA_N.some(g=>y.indexOf(g)>=0));
+const xaHit=(t,b)=>/第[XⅩ]a因子阻害/i.test(t)&&b.ing.map(norm).some(y=>G_XA.some(g=>y.indexOf(g)>=0));
+const FAKE={}; const fakeOf=i=>FAKE[i]||(FAKE[i]=lookup(CHUI.clinic[i].n[0]));
+function chui(list,skip){
+  const out=[], seen=new Set();
+  const same=(r,f)=>r.k===f.k||r.ing.some(x=>f.ing.includes(x));
+  const add=(i,b,c,src,rev,weak)=>{ const cd=CHUI.clinic[i], f=fakeOf(i), ent=list.find(r=>same(r,f)); if(ent===b) return;
+    const key=ent?[ent.raw,b.raw].sort().join('|'):cd.g+'|'+b.raw; if(seen.has(key)||skip.has(key)) return; seen.add(key);
+    const nm=cd.n.slice(0,2).join('・'), pk=pickOf(cd.g,b);
+    out.push({a:ent?ent.raw:cd.g+'（'+nm+'）',an:nm,b:b.raw,t:c.t,s:c.s,m:c.m,src,rev,weak,clinic:ent?0:1,heavy:!!pk,why:pk?pk.w:'',hv:b.raw,ot:ent?ent.raw:cd.g+'（'+nm+'）',otc:!ent}); };
+  // 向き1：当院の薬の添付文書に、入れた薬が書かれている
+  CHUI.clinic.forEach((cd,i)=>{ if(notClinic(cd.g)||!cd.ci.length) return;
+    cd.ci.forEach(c=>list.forEach(b=>{ if(hitKeys(c.k,b)||metalHit(c.t,b)||xaHit(c.t,b)||nsaidHit(c.t,b)) add(i,b,c,c.b,c.r,weakWhy(c.t,b)); })); });
+  // 向き2：入れた薬の添付文書に、当院の薬が書かれている
+  list.forEach(b=>{ const y=new Set(b.master.map(m=>m[1].slice(0,7)));
+    CHUI.rev.filter(o=>o.yj7.some(c=>y.has(c))).forEach(o=>o.ci.forEach(c=>c.c.forEach(i=>{ if(notClinic(CHUI.clinic[i].g)) return; add(i,b,c,o.b,o.r,weakWhy(c.t,fakeOf(i))); }))); });
+  return out;
+}
+function chuiHtml(arr){
+  const heavy=arr.filter(x=>x.heavy), light=arr.filter(x=>!x.heavy&&!x.weak), lw=arr.filter(x=>!x.heavy&&x.weak);
+  // とくに気をつける薬ごとに、1枚にまとめる
+  const hs=heavy.filter(x=>!x.weak), gs=[]; hs.forEach(x=>{ let g=gs.find(o=>o.hv===x.hv); if(!g){ g={hv:x.hv,items:[]}; gs.push(g); } g.items.push(x); });
+  let h=gs.map(g=>{ const nc=g.items.filter(x=>x.otc).length, ne=g.items.length-nc;
+    const rows=g.items.slice().sort((p,q)=>(p.otc?1:0)-(q.otc?1:0)).map(x=>`<div class="ref"><b>${esc(x.ot)}</b><br><b>${esc(x.why)}。</b><br><span class="why">添付文書の文：${esc(x.s||'')}</span><br><span class="why">添付文書：${esc(x.src)}（${esc(x.rev)}改訂）</span></div>`).join('');
+    return `<div class="kin chu"><b>併用注意</b>：${esc(g.hv)} を飲んでいる方<div class="say">${ne?`いっしょに入れた ${g.items.filter(x=>!x.otc).map(x=>esc(x.ot)).join('、')} `:''}${ne&&nc?'と、':''}${nc?`当院でよく出すお薬 ${nc}種類`:''}が、併用注意です。出すときは、医師に知らせます。</div><details${g.items.length<=4?' open':''}><summary>お薬の名前と、添付文書の文を見る（${g.items.length}件）</summary>${rows}</details></div>`; }).join('');
+  if(!gs.length) h=`<p class="note">とくに気をつける組み合わせ（マクロライド・キノロン・痛み止めと、ワーファリンなど。キノロンと痛み止め）は、調べた範囲では見つかりませんでした。</p>`;
+  const hw=heavy.filter(x=>x.weak); if(hw.length) lw.push(...hw);
+  if(light.length) h+=`<details class="kinweak"><summary>添付文書の「併用注意」は、ほかに ${light.length}件あります（押すと開きます）</summary>${light.map(x=>`<div class="ref"><b>${esc(x.a)} と ${esc(x.b)}</b><br>${esc(x.s||'')}<br><span class="why">添付文書：${esc(x.src)}（${esc(x.rev)}改訂）</span></div>`).join('')}</details>`;
+  if(lw.length) h+=`<details class="kinweak"><summary>成分の名前は同じですが、剤型がちがうもの（${lw.length}件）</summary>${lw.map(x=>`<div class="ref"><b>${esc(x.a)} と ${esc(x.b)}</b><br>${esc(x.weak)}</div>`).join('')}</details>`;
+  return h;
+}
+function parse(v){
+  const seen=new Set(), out=[];
+  v.split(/[\n\r、,，]+|\s{2,}|\t/).map(x=>x.trim()).filter(Boolean).forEach(x=>{
+    x=x.replace(/^[\d０-９]+[\.．)）]\s*/,'').replace(/^(Rp|ＲＰ|処方)[\.．:：]?\s*/i,'');
+    const isNum=/^(ツムラ|クラシエ|コタロー|オースギ|JPS|三和|太虎堂の?|〔?東洋〕?|本草|ジュンコウ|[A-Za-z]{1,5})\s*[\-ー\/]?\s*[0-9]+[A-Za-z]?$/.test(x.normalize('NFKC'));
+    const k=isNum?norm(x):norm(stem(x)); if(k.length<2||/^(1日|朝|昼|夕|毎食後|就寝前|分[1-4]|\d+日分)/.test(k)||seen.has(k)) return; seen.add(k); out.push(x); });
+  return out;
+}
+// ---- お薬手帳を写して読む（ためし）----
+// 流れ：写す → 文字を読む → 台帳と照らして候補を出す → 人が手帳と見くらべて直す・消す・足す → 確定 → 調べる
+// 写した画像は、この画面の中だけで読む。外には送らない。保存もしない。確定か、やめた時に捨てる。
+// 読み取りの部品（Tesseract.js 5.1.1）は、このページと同じ置き場（vendor/tess/）から読みこむ。外の置き場は使わない（2026-12-06）
+const OCR_DIR=new URL('vendor/tess/',location.href).href;
+const OCR_SRC=OCR_DIR+'tesseract.min.js';
+let OCRW=null, STEMS=null, OCI=[], OCP=[];
+function loadScript(u){ return new Promise((ok,ng)=>{ const e=document.createElement('script'); e.src=u; e.onload=ok; e.onerror=()=>ng(new Error('読み取りの部品を読みこめませんでした')); document.head.appendChild(e); }); }
+function ocrWorker(){ if(!OCRW) OCRW=(async()=>{ if(!window.Tesseract) await loadScript(OCR_SRC); return Tesseract.createWorker('jpn',1,{workerPath:OCR_DIR+'worker.min.js',corePath:OCR_DIR,langPath:OCR_DIR,gzip:true,logger:m=>{ if(PROG) PROG(m); }}); })().catch(e=>{ OCRW=null; throw e; }); return OCRW; }
+// ---- 進みぐあいを、画面に出す ----
+let PROG=null, PTIMER=null;
+const PSTEP=[[/core/,'読み取りの部品を、取りに行っています'],[/traineddata/,'日本語のデータを、取りに行っています（はじめの1回だけ、長くかかります）'],[/initializ/,'読み取りの用意をしています'],[/recogniz/,'写真の字を、読んでいます']];
+function progStart(){ const t0=Date.now(); let label='写真を受け取りました', pct=null;
+  const draw=()=>{ const sec=Math.round((Date.now()-t0)/1000);
+    $('ocrprog').innerHTML=`<div class="ocprog"><div><span class="ocspin"></span><b>${esc(label)}${pct===null?'…':'　'+pct+'％'}</b></div><div class="ocbar"><i style="width:${pct===null?8:Math.max(4,pct)}%"></i></div><div class="why">${sec}秒たちました。動いています。そのまま、お待ちください。</div></div>`; };
+  PROG=m=>{ const st=PSTEP.find(x=>x[0].test(m.status||'')); if(st) label=st[1]; pct=(typeof m.progress==='number'&&/recogniz|traineddata/.test(m.status||''))?Math.round(m.progress*100):null; draw(); };
+  PROG.set=l=>{ label=l; pct=null; draw(); };
+  clearInterval(PTIMER); PTIMER=setInterval(draw,1000); draw(); $('ocrprog').scrollIntoView({block:'center',behavior:'smooth'}); }
+function progEnd(){ clearInterval(PTIMER); PTIMER=null; PROG=null; $('ocrprog').innerHTML=''; }
+// 台帳の名前（「錠」「mg」より前）を、重なりなく並べたもの
+function stems(){ if(STEMS) return STEMS; const m=new Map(); MASTER.r.forEach(r=>{ const st=stem(r[0].normalize('NFKC')), k=norm(st); if(k.length>=3&&!m.has(k)) m.set(k,st); }); MASTER.i.forEach(x=>{ const st=x.normalize('NFKC'), k=norm(st); if(k.length>=3&&!m.has(k)) m.set(k,st); const k2=ingKey(x); if(k2.length>=3&&!m.has(k2)&&k2!==k) m.set(k2,st.replace(/(水和物|塩酸塩|ナトリウム|カリウム|カルシウム|臭化水素酸塩|硫酸塩|マレイン酸塩|フマル酸塩|メシル酸塩|ベシル酸塩|酢酸エステル|プロピオン酸エステル)+$/,'')||st); }); STEMS=[...m.entries()]; return STEMS; }
+function lev(a,b,max){ const n=a.length,m=b.length; if(Math.abs(n-m)>max) return max+1; let p=[...Array(m+1).keys()];
+  for(let i=1;i<=n;i++){ const c=[i]; let best=i; for(let j=1;j<=m;j++){ c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); if(c[j]<best) best=c[j]; } if(best>max) return max+1; p=c; } return p[m]; }
+// 読みまちがえやすい字（漢字の「口」「力」など）を、カタカナにもどす
+const LOOK={'口':'ロ','力':'カ','二':'ニ','夕':'タ','卜':'ト','工':'エ','八':'ハ','一':'ー','千':'チ','才':'オ','匕':'ヒ','入':'ス'};
+const delook=t=>t.replace(/[口力二夕卜工八一千才匕入]/g,c=>LOOK[c]);
+const DRUGLIKE=/(錠|カプセル|顆粒|細粒|シロップ|軟膏|クリーム|テープ|点眼|点鼻|吸入|mg|μg)/i;
+// ---- 似た字を「近い」とみなす、カンの部分 ----
+// 濁点・半濁点のちがい、小さい字と大きい字のちがい、形の似たカタカナは、1字ちがいより軽く数える
+const SMALLK={'ァ':'ア','ィ':'イ','ゥ':'ウ','ェ':'エ','ォ':'オ','ッ':'ツ','ャ':'ヤ','ュ':'ユ','ョ':'ヨ','ヮ':'ワ','ヵ':'カ','ヶ':'ケ'};
+const LOOKG=['ソンリ','シツ','クタケワウ','フワラヲウ','テチラエ','アマ','コユヨロ','スヌ','ルレ','ヘハ','ノメナ','ホオネ','セヤ','ニミ','トイ','キモ','サセ'];
+const BASEC=new Map(), GRPC=new Map();
+function baseOf(c){ let v=BASEC.get(c); if(v===undefined){ const d=c.normalize('NFD')[0]; v=SMALLK[d]||d; BASEC.set(c,v); } return v; }
+function grpOf(c){ let v=GRPC.get(c); if(v===undefined){ v=0; LOOKG.forEach((g,i)=>{ if(g.indexOf(c)>=0) v|=1<<i; }); GRPC.set(c,v); } return v; }
+function subCost(a,b){ if(a===b) return 0; const x=baseOf(a), y=baseOf(b); if(x===y) return 0.25; return (grpOf(x)&grpOf(y))?0.4:1; }
+// 読んだ字 t と、台帳の名前 s の遠さ。t の前とうしろについた余分な字は、軽く数える
+function wdist(t,s){ const n=t.length,m=s.length, E=m>=4?0.25:1; let p=[]; for(let j=0;j<=n;j++) p[j]=j*E;
+  for(let i=1;i<=m;i++){ const c=[i]; const a=s[i-1]; for(let j=1;j<=n;j++){ c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+subCost(a,t[j-1])); } p=c; }
+  let best=1e9; for(let j=0;j<=n;j++){ const v=p[j]+(n-j)*E; if(v<best) best=v; } return best; }
+let STEMMAP=null;
+// ---- 漢方：頭に会社の名前（ツムラ・クラシエ・コタローなど）があれば、漢方として照らす ----
+const KMAK=['ツムラ','クラシエ','コタロー','オースギ','JPS','三和','太虎堂の','太虎堂','〔東洋〕','東洋','本草','テイコク','マツウラ','ジュンコウ'];
+const KMK=[...new Set(KMAK.map(m=>m.replace(/[〔〕の]/g,'')))];
+let KAMPO=null;
+function kampo(){ if(KAMPO) return KAMPO; const seen=new Set(); KAMPO=[];
+  MASTER.r.forEach(r=>{ const n=r[0].normalize('NFKC'), i=n.indexOf('エキス'); if(i<2) return;
+    const m=KMAK.find(x=>n.indexOf(x)===0); if(!m) return; const f=n.slice(m.length,i); if(!/[一-龠]/.test(f)) return;
+    const name=m+f+'エキス'; if(seen.has(name)) return; seen.add(name); KAMPO.push({mk:m.replace(/[〔〕の]/g,''),f,k:norm(f),name}); });
+  return KAMPO; }
+// 文字の頭から、会社の名前を読み取る。{mk,rest} 。会社の名前が無ければ mk は null
+function kampoHead(t){ const u=t.replace(/[〔〕\[\]【】()]/g,'');
+  for(const m of KMK){ const b=norm(m); for(const n of [m.length,m.length-1,m.length+1]){ if(n<2||u.length<n) continue; const a=norm(delook(u.slice(0,n)));
+      if(a.length&&wdist(a,b)<=(/[一-龠]/.test(m)?0:b.length<=3?0.5:1)&&(n===m.length||a===b)) return {mk:m,rest:u.slice(n).replace(/^の/,'')}; } }
+  return {mk:null,rest:u}; }
+function kampoCands(t){
+  const h=kampoHead(t); if(!h.mk&&!/[一-龠]{2,}.*エキス|[一-龠]{2,}(湯|散|丸|飲|料)/.test(h.rest)) return null;
+  const f=h.rest.replace(/(エキス|顆粒|細粒|錠|カプセル|[0-9]).*$/,''), fk=norm(f); if(fk.length<2) return null;
+  const wide=Math.max(1,fk.length*0.5), by=new Map();
+  kampo().forEach(e=>{ let d=by.get(e.k); if(d===undefined){ d=wdist(fk,e.k); by.set(e.k,d); } });
+  const fs=[...by.entries()].filter(x=>x[1]<=wide).sort((a,b)=>a[1]-b[1]||Math.abs(a[0].length-fk.length)-Math.abs(b[0].length-fk.length)).slice(0,6);
+  if(!fs.length) return null;
+  const pick=k=>{ const es=kampo().filter(e=>e.k===k); return (h.mk&&es.find(e=>e.mk===h.mk))||KMK.map(m=>es.find(e=>e.mk===m)).find(Boolean)||es[0]; };
+  const cs=fs.map(x=>pick(x[0])), best=fs[0][1], ok=fk.length<=2?0:fk.length<=5?1:2;
+  let how=(best===0&&h.mk&&cs[0].mk===h.mk)?'same':(best<=ok&&(fs.length<2||fs[1][1]-best>=0.2)?'near':'unk');
+  const read=(h.mk||'')+f;
+  return {read,name:how==='unk'?read:cs[0].name,how,cands:cs.map(e=>e.name)};
+}
+function findKampo(txt){ const u=txt.normalize('NFKC').replace(/\s+/g,''); if(u.length<2) return [];
+  const h=kampoHead(u); if(!h.mk&&!/[一-龠]/.test(u)) return [];
+  const rk=norm(h.rest.replace(/エキス.*$/,''));
+  return kampo().map(e=>[e,rk?e.k.indexOf(rk):0]).filter(x=>x[1]>=0&&(!h.mk||x[0].mk===h.mk))
+    .sort((a,b)=>a[1]-b[1]||a[0].k.length-b[0].k.length||KMK.indexOf(a[0].mk)-KMK.indexOf(b[0].mk)).slice(0,12).map(x=>x[0].name); }
+// 1行の文字から、薬の名前の候補を、確からしい順に出す。{read,name,how:'same'|'near'|'unk',cands[]} か null
+function candsOf(line,force){
+  const raw=line.normalize('NFKC').replace(/\s+/g,'');
+  let t=raw.replace(/^[^ぁ-んァ-ヶ一-龠a-zA-Z]+/,'').replace(/^(般|rp|処方)[】\].:：]?/i,'').replace(/^[^ぁ-んァ-ヶ一-龠a-zA-Z]+/,'');
+  if(t.length<3) return null;
+  if(/^(1日|用法|用量|分[1-4]|朝|昼|夕食|毎食|就寝|調剤|処方日|保険)/.test(t)) return null;
+  if(!force&&/(薬局|クリニック|病院|医院|診療所|服用】?$)/.test(t)) return null;
+  const kp=kampoCands(t); if(kp) return kp;
+  const read=stem(t), k=norm(read), k2=norm(stem(delook(t)));
+  if(!STEMMAP) STEMMAP=new Map(stems());
+  const exact=k.length>=3&&masterHits(k).length>0;
+  const sc=[]; const kk=k2.length>=3?k2:k, L=kk.length;
+  // カタカナとして読めた字だけ（漢字や記号に化けた字は、捨てる）
+  const kn=kk.replace(/[^ァ-ヶ]/g,''), useK=kn.length>=3&&kn!==kk&&/^[ァ-ヶ]/.test(kk), P=Math.min(5,kn.length);
+  if(L>=3){ const wide=Math.max(1.3,L*0.5);
+    for(const [sk,st] of stems()){ if(sk.length>L+3) continue;
+      let d=sk.length<L-6?99:wdist(kk,sk); if(useK&&sk.length<=kn.length+3){ const d2=wdist(kn,sk)+0.1; if(d2<d) d=d2; }
+      let lead=0; if(P>=3){ while(lead<P&&lead<sk.length&&subCost(kn[lead],sk[lead])<1) lead++; }
+      if(d>wide&&P>=3&&lead>=Math.min(4,P)) d=wide+(P-lead)*0.5+0.5; // 遠くても、先頭の字が合うものは、候補に入れる
+      if(d<=wide+1.5) sc.push([d,-lead,Math.abs(L-sk.length),st]); }
+    sc.sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]); sc.forEach(x=>x.splice(1,1)); }
+  const cands=[]; if(exact) cands.push(STEMMAP.get(k)||read); const b0=sc.length?sc[0][0]:0; sc.forEach(x=>{ if(cands.length<6&&(x[0]<=b0+1||cands.length<3)&&!cands.some(c=>norm(c)===norm(x[2]))) cands.push(x[2]); });
+  const best=sc.length?sc[0][0]:9, ok=L<=4?0.5:L<=6?1:2;
+  let how=exact?'same':(best<=ok&&(sc.length<2||sc[1][0]-best>=0.2)?'near':'unk');
+  if(how==='unk'&&!force&&!DRUGLIKE.test(raw)&&best>L*0.25) return null; // 薬らしくない行は、出さない
+  if(!exact&&best===0) how='near';
+  return {read,name:how==='unk'?read:cands[0],how,cands};
+}
+function addItem(d){ if(!d) return false; const k=norm(d.name); if(OCI.some(x=>norm(x.name)===k)) return false; OCI.push(d); return true; }
+// 院内の Mac に写真を送って、文字だけを受け取る。Mac が無い所では null を返し、端末の中で読む
+let MACOCR=TOOLDATA.LOCAL?null:false; // 本番（院外の置き場）では、写真をどこにも送らない。端末の中だけで読む
+async function macOcr(blob){ if(MACOCR===false) return null;
+  const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),45000);
+  try{ const r=await fetch('ocr',{method:'POST',headers:{'Content-Type':'image/jpeg'},body:blob,signal:ac.signal,cache:'no-store'});
+    if(!r.ok){ if(r.status===404||r.status===405||r.status===501) MACOCR=false; return null; }
+    const j=await r.json(); if(!j||!Array.isArray(j.lines)) return null; MACOCR=true; return j.lines.map(x=>String(x).trim()).filter(Boolean); }
+  catch(e){ return null; } finally{ clearTimeout(tm); } }
+async function ocrRead(src){
+  progStart(); const t0=Date.now();
+  try{ PROG.set('写真を、読みやすい大きさにしています');
+  // 大きすぎる写真は、小さくしてから読む。もとの写真は持たない
+  const bmp=await createImageBitmap(src), sc=Math.min(1,2200/Math.max(bmp.width,bmp.height));
+  const cv=document.createElement('canvas'); cv.width=Math.round(bmp.width*sc); cv.height=Math.round(bmp.height*sc); cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height); if(bmp.close) bmp.close();
+  let lines=[];
+  try{ const b=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',0.85));
+    PROG.set('院内の Mac で、写真の字を読んでいます'); const ml=b?await macOcr(b):null;
+    if(ml) lines=ml;
+    else{ PROG.set('読み取りの用意をしています'); const w=await ocrWorker(); PROG.set('写真の字を、読んでいます'); const r=await w.recognize(cv); lines=(r.data.text||'').split(/\n+/).map(x=>x.trim()).filter(Boolean); }
+    if(b) OCP.push(URL.createObjectURL(b)); } // 見くらべ用。確定したら捨てる
+  finally{ cv.width=cv.height=0; }
+  PROG.set('台帳と、照らし合わせています'); await new Promise(r=>setTimeout(r,30));
+  const n=readLines(lines); progEnd();
+  drawChk(n?'':'この写真からは、お薬の名前を読めませんでした。明るい所で、まっすぐ、近づけて写してください。');
+  return {lines,items:OCI.slice(),sec:(Date.now()-t0)/1000};
+  }finally{ progEnd(); }
+}
+// 行のならびから、お薬を拾う。（ ）だけの行は、すぐ上のお薬の成分名なので、上が読めていれば飛ばす
+function readLines(lines){ let n=0, last=null, li=-9;
+  lines.forEach((l,ix)=>{ const t=l.normalize('NFKC').replace(/\s+/g,''), pm=t.match(/^\((.{3,}?)\)?$/);
+    if(pm){ if(ix!==li+1) last=null; if(last&&last.how!=='unk') return; const c=candsOf(pm[1]); if(!c||c.how==='unk') return;
+      if(last){ last.cands=[...new Set(c.cands.concat(last.cands))].slice(0,8); last.name=c.name; last.how='near'; return; }
+      if(addItem(c)){ n++; } return; }
+    const c=candsOf(l); if(!c){ return; } li=ix; if(addItem(c)){ n++; last=c; } else last=OCI.find(x=>norm(x.name)===norm(c.name))||null; });
+  return n; }
+function dropPhotos(){ OCP.forEach(u=>URL.revokeObjectURL(u)); OCP=[]; }
+function drawChk(note){
+  const msg=$('ocrmsg'); if(!OCI.length&&!OCP.length){ msg.innerHTML=note?`<p class="note">${esc(note)}</p>`:''; return; }
+  const nn=OCI.filter(x=>x.how==='near').length, nu=OCI.filter(x=>x.how==='unk').length;
+  let h=`<div class="ocbox"><b>読んだお薬：${OCI.length}個</b><p class="note" style="margin:4px 0">手帳と見くらべてください。ちがう時は、名前を押すと、ほかの候補が出ます。候補に無い時は、名前を打って探せます。お薬でないものは、「消す」を押します。</p>`;
+  if(nn||nu) h+=`<p class="note" style="margin:4px 0">${nn?`<span class="ocdot near"></span>黄色：近い名前に寄せたもの ${nn}個　`:''}${nu?`<span class="ocdot unk"></span>赤：名前がわからなかったもの ${nu}個`:''}</p>`;
+  if(note) h+=`<p class="note" style="color:#c0262b;font-weight:700">${esc(note)}</p>`;
+  if(OCP.length) h+=`<details open><summary>写した画像（${OCP.length}枚。確定すると捨てます）</summary><div style="max-height:45vh;overflow:auto;margin-top:6px">${OCP.map(u=>`<img src="${u}" alt="写した画像" style="width:100%;border-radius:8px;display:block;margin-bottom:6px">`).join('')}</div></details>`;
+  h+=OCI.map((d,i)=>`<div class="oc ${d.how}" data-i="${i}"><div class="ocrow"><button class="ocn" data-act="open">${esc(d.name)}</button><button class="ocx" data-act="del">消す</button></div>
+    ${d.how==='same'?'':`<div class="why">読んだ字：「${esc(d.read)}」${d.how==='near'?'　→　近い名前に寄せました':(d.cands.length?'　→　決めきれません。名前を押して、候補から選びます':'　→　台帳に、近い名前がありません')}</div>`}
+    ${d.open?`<div class="occ">${d.cands.filter(c=>c!==d.name).map(c=>`<button data-act="pick" data-c="${esc(c)}">${esc(c)}</button>`).join('')||'<span class="why">ほかの候補は、ありません。</span>'}
+      <div class="occ ocs" style="flex-basis:100%"></div><div class="ocrow" style="margin-top:6px"><input type="text" class="ocq" placeholder="名前を打って探す（候補は、上に出ます）" autocapitalize="off" autocomplete="off"><button data-act="fix">打った字のまま入れる</button></div></div>`:''}</div>`).join('');
+  h+=`<div class="occ ocs" id="ocadds" style="margin-top:10px"></div><div class="ocrow" style="margin-top:6px"><input type="text" id="ocadd" class="ocq" placeholder="足りないお薬を、打って探す" autocapitalize="off" autocomplete="off"><button data-act="add">打った字のまま足す</button></div>
+    <div class="ocrow" style="margin-top:10px"><button data-act="more">もう1枚写す</button><button data-act="cancel">やめる</button></div>
+    <button class="big-btn" data-act="ok" style="width:100%;margin-top:10px">確定して調べる（${OCI.length}個）</button></div>`;
+  msg.innerHTML=h;
+}
+// 打った字で、台帳の名前を探す。はじめが合うものを先に、途中に入るものを後に
+function findNames(txt){ const kq=findKampo(txt); if(kq.length) return kq; const k=norm(txt); if(k.length<2) return []; const a=[],b=[];
+  for(const [sk,st] of stems()){ const i=sk.indexOf(k); if(i===0) a.push(st); else if(i>0&&k.length>=3) b.push(st); }
+  a.sort((x,y)=>x.length-y.length); b.sort((x,y)=>x.length-y.length); return byRank(a).concat(byRank(b)).slice(0,12); }
+$('ocrmsg').addEventListener('input',e=>{ const t=e.target; if(!t.classList||!t.classList.contains('ocq')) return;
+  const box=t.id==='ocadd'?$('ocadds'):t.closest('.occ').querySelector('.ocs'), r=findNames(t.value), act=t.id==='ocadd'?'addpick':'pick';
+  box.innerHTML=r.map(c=>`<button data-act="${act}" data-c="${esc(c)}">${esc(c)}</button>`).join('')||(norm(t.value).length>=2?'<span class="why">台帳に、この字ではじまる名前は、ありません。</span>':''); });
+function setName(d,txt){ const c=candsOf(txt,true); d.name=txt; if(c){ d.cands=[...new Set(c.cands.concat(d.cands))].slice(0,8); d.how=c.how==='unk'?'unk':'same'; } else d.how='unk'; d.open=false; }
+$('ocrmsg').addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(!b) return; const act=b.dataset.act, row=b.closest('.oc'), d=row?OCI[+row.dataset.i]:null;
+  if(act==='open'){ d.open=!d.open; drawChk(); }
+  else if(act==='del'){ OCI.splice(+row.dataset.i,1); drawChk(); }
+  else if(act==='pick'){ d.name=b.dataset.c; d.how='same'; d.open=false; drawChk(); }
+  else if(act==='fix'){ const v=row.querySelector('input').value.trim(); if(v){ setName(d,v); drawChk(); } }
+  else if(act==='addpick'){ const v=b.dataset.c; addItem({read:v,name:v,how:'same',cands:[v]}); drawChk(); }
+  else if(act==='add'){ const v=$('ocadd').value.trim(); if(!v) return; const c=candsOf(v,true)||{read:v,name:v,how:'unk',cands:[]}; if(c.how==='near') c.how='same', c.name=v; c.read=v; addItem(c); drawChk(); }
+  else if(act==='more'){ $('camf').click(); }
+  else if(act==='cancel'){ OCI=[]; dropPhotos(); drawChk('やめました。写真は、捨てました。'); }
+  else if(act==='ok'){ const nu=OCI.filter(x=>x.how==='unk').length; if(nu&&!b.dataset.sure){ drawChk(`赤いものが、${nu}個残っています。直すか、消してください。台帳に無いお薬を、そのまま入れる時は、もう一度「確定して調べる」を押します。`); const nb=$('ocrmsg').querySelector('[data-act=ok]'); nb.dataset.sure='1'; nb.scrollIntoView({block:'center'}); return; } const q=$('q'), cur=q.value.trim(), n=OCI.length; q.value=(cur?cur+'\n':'')+OCI.map(x=>x.name).join('\n'); OCI=[]; dropPhotos();
+    $('ocrmsg').innerHTML=`<p class="note">${n}個のお薬を確定しました。写真は、捨てました。</p>`; run(); const o=$('out'); if(o.scrollIntoView) o.scrollIntoView({behavior:'smooth',block:'start'}); } });
+// 本番では、写真から読む機能は出さない（文字を読む部品を、まだ院内に置いていないため）
+$('cam').addEventListener('click',()=>{ $('camf').click(); if(MACOCR===false) ocrWorker().catch(()=>{}); }); // 写しているあいだに、先に用意をはじめる
+// 「薬品名を手入力する」＝上の入力欄に、文字を打てるようにする。「文字列から薬品名だけを抽出する」は、欄に文字があるときだけ出す（2026-12-07 院長の指示）
+$('hand').addEventListener('click',()=>{ const q=$('q'); q.scrollIntoView({behavior:'smooth',block:'center'}); q.focus(); });
+$('txt2').addEventListener('click',()=>{ const v=$('q').value, lines=v.split(/\n+/).map(x=>x.trim()).filter(Boolean); if(!lines.length){ drawChk('上の欄に、文字を入れてから押してください。'); return; }
+  const n=readLines(lines); if(n){ $('q').value=''; $('sug').innerHTML=''; } drawChk(n?'':'入れた文字からは、お薬の名前を拾えませんでした。'); $('ocrmsg').scrollIntoView({block:'start',behavior:'smooth'}); });
+$('camf').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  try{ await ocrRead(f); }catch(err){ drawChk('読めませんでした（'+(err.message||err)+'）。手で入れてください。'); } });
+let LAST=[];
+function run(){
+  const items=parse($('q').value);
+  if(!items.length){ $('out').innerHTML='<p class="note">お薬の名前を入れてから、「調べる」を押してください。</p>'; return; }
+  LAST=items.map(lookup); bump(LAST.filter(r=>r.master&&r.master.length).map(r=>r.raw));
+  const n={stop:0,ask:0,ok:0,none:0,out:0};
+  const cards=LAST.map((r,i)=>{ const c=card(r,i); const m=c.match(/class="drug (\w+)"/); n[m[1]]++; return [m[1],c]; });
+  const order={stop:0,ask:1,none:2,out:3,ok:3}; cards.sort((a,b)=>order[a[0]]-order[b[0]]);
+  const kk=kinki(LAST);
+  // 併用禁忌・併用注意も、先に調べておく。件数を上の枠に出して、押すとその欄へ動く（2026-12-07 院長の指示）
+  const kc=kinkiClinic(LAST);
+  const skip=new Set(kk.map(x=>[x.a,x.b].sort().join('|')).concat(kc.map(x=>x.g+'|'+x.b)));
+  const ch=chui(LAST,skip);
+  const hk1=kinkiHtml(kk,'入れたお薬どうしでは、添付文書の「併用禁忌」に当たる組み合わせは、調べた範囲では見つかりませんでした。');
+  const hk2=kinkiHtml(kc,`当院でよく出すお薬（${KINKI.clinic.filter(c=>!notClinic(c.g)).length}種類）との間では、調べた範囲では見つかりませんでした。`);
+  const hch=chuiHtml(ch);
+  // 件数は、枠の数ではなく、組み合わせの数（ワーファリンと当院の薬7種類なら、7）。たたんである分（剤型ちがい、ほかの併用注意）は数えない
+  const nKin=kk.filter(x=>!x.weak).length+kc.filter(x=>!x.weak).length, nChu=ch.filter(x=>x.heavy&&!x.weak).length;
+  let h=`<h2 class="sec">${items.length}個のお薬について調べました</h2>
+  <div class="sum"><div style="color:#c0262b">周術期の休薬が必要<b>${n.stop}</b></div><div style="color:#b45309">医師に報告する<b>${n.ask}</b></div><div style="color:#15803d">休薬の必要なし<b>${n.ok+n.out}</b></div>${n.none?`<div style="color:#4b5560">名前が見つからない<b>${n.none}</b></div>`:''}</div>
+  <div class="sum sum2"><a href="#sec-kinki" class="${nKin?'on-kin':'zero'}"><span>併用禁忌<small>押すと、下へ動きます</small></span><b>${nKin}</b></a><a href="#sec-chui" class="${nChu?'on-chu':'zero'}"><span>併用注意<small>押すと、下へ動きます</small></span><b>${nChu}</b></a></div>`;
+  h+=`<h2 class="sec">手術の前に休む薬（<a href="kyuyaku-ichiran.html">当院の休薬の一覧</a>と、くらべました）</h2>`+cards.map(c=>c[1]).join('');
+  h+=`<p class="note">当院の休薬の一覧：院内マニュアル「手術前に休む薬のリスト」（${esc(String(KUSURI.clinicDate).replace(/^(\d{4})-0?(\d+)-0?(\d+)$/,'$1年$2月$3日'))} 作成）。ほかの病院の資料：${esc(KUSURI.built)}に読み取ったもの。添付文書：PMDA の一括ダウンロード（${esc(typeof SURG!=='undefined'?SURG.date:'')}版）。何の薬・薬の種類：${esc(typeof KCLS!=='undefined'?KCLS.src:'')}の大見出しと、グループの名前（KEGG に無い薬は、国の薬効分類）。薬効分類名：添付文書に書いてあるまま。</p>`;
+  h+=`<h2 class="sec" id="sec-kinki">いっしょに飲んではいけない組み合わせ（併用禁忌）</h2>`;
+  h+=`<h3 class="sub">入れたお薬どうし</h3>`+hk1;
+  h+=`<h3 class="sub">当院でよく出すお薬と、入れたお薬</h3>`+hk2;
+  h+=`<h2 class="sec" id="sec-chui">気をつけて使う組み合わせ（併用注意）</h2>`;
+  h+=`<p class="note">当院でよく出すお薬と、入れたお薬の組み合わせだけを調べています。<b>他院のお薬どうしの併用注意は、調べていません。</b>「併用注意」は、「気をつければ、いっしょに使える」という意味です。</p>`+hch;
+  h+=`<p class="note">もとのデータ：PMDAの添付文書（${esc(KINKI.date)}に取ったもの）の「併用禁忌」「併用注意」の欄。<b>「見つかりませんでした」は、「安全です」という意味ではありません。</b>「MAO阻害剤」のように、薬の種類で書かれたものは、当てられないことがあります。最後は、医師と薬剤師が確かめます。</p>`;
+
+  $('out').innerHTML=h;
+  $('out').querySelectorAll('.sum2 a').forEach(a=>a.onclick=e=>{ e.preventDefault(); const t=document.getElementById(a.getAttribute('href').slice(1)); if(t) t.scrollIntoView({behavior:'smooth',block:'start'}); });
+  $('out').scrollIntoView({behavior:'smooth',block:'start'});
+}
+// ---- よく調べるお薬を、候補の上に出す ----
+// この端末で「調べる」を押した回数を、薬の名前ごとに数える（患者さんのことは、何も残さない）
+const FKEY='kusuri-freq-v1'; let FREQ=null, CLINSET=null;
+function freq(){ if(!FREQ){ try{ FREQ=JSON.parse(localStorage.getItem(FKEY)||'{}'); }catch(e){ FREQ={}; } } return FREQ; }
+function bump(names){ const f=freq(); new Set(names.map(n=>norm(stem(n))).filter(k=>k.length>=2)).forEach(k=>f[k]=(f[k]||0)+1); try{ localStorage.setItem(FKEY,JSON.stringify(f)); }catch(e){} }
+function clinSet(){ if(CLINSET) return CLINSET; CLINSET=new Set();
+  KINKI.clinic.forEach(c=>{ if(notClinic(c.g)) return; CLINSET.add(norm(stem(c.g))); c.n.forEach(x=>CLINSET.add(norm(stem(x)))); });
+  KUSURI.clinic.forEach(r=>!r.off&&r.n.split(/[、,／\/]/).forEach(x=>{ x=x.trim().replace(/^[（(]後発[:：]?/,'').replace(/[）)]$/,''); const k=norm(stem(x)); if(k.length>=2) CLINSET.add('~'+k); }));
+  return CLINSET; }
+// 点数：調べた回数がいちばん重い。次に、当院でよく出す薬。次に、当院の休薬の表にある薬
+function rankOf(st){ const k=norm(st), c=clinSet(); return (freq()[k]||0)*10+(c.has(k)?5:0)+(c.has('~'+k)?2:0); }
+function byRank(arr){ return arr.map((x,i)=>[x,rankOf(x),i]).sort((a,b)=>b[1]-a[1]||a[2]-b[2]).map(x=>x[0]); }
+// 今打っている行の、名前の候補
+function suggest(){
+  const v=$('q').value, pos=$('q').selectionStart??v.length; const a=v.lastIndexOf('\n',pos-1)+1; let b=v.indexOf('\n',pos); if(b<0) b=v.length;
+  const line=v.slice(a,b).trim(), k=norm(line); const box=$('sug');
+  if(k.length<2){ box.innerHTML=''; return; }
+  const set=new Set(findKampo(line));
+  if(!set.size){ const pre=[]; for(const [sk,st] of stems()){ if(sk.indexOf(k)===0) pre.push(st); }
+    KINKI.clinic.forEach(c=>[c.g].concat(c.n).forEach(x=>{ if(norm(x).indexOf(k)===0) pre.push(stem(x)); }));
+    pre.sort((x,y)=>x.length-y.length); const seen=new Set(); byRank(pre).forEach(x=>{ const kx=norm(x); if(!seen.has(kx)){ seen.add(kx); set.add(x); } }); }
+  set.delete(line);
+  box.innerHTML=[...set].slice(0,8).map(x=>`<button type="button">${esc(x)}</button>`).join('');
+  box.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{ const nv=v.slice(0,a)+btn.textContent+'\n'+v.slice(b).replace(/^\n/,''); $('q').value=nv; const p=a+btn.textContent.length+1; $('q').focus(); $('q').setSelectionRange(p,p); box.innerHTML=''; });
+}
+$('q').addEventListener('input',suggest);
+$('go').onclick=run;
+// 本番では、写真を読む部品（Tesseract）の精度が足りないので、写真のボタンは出さない（2026-12-06 院長が実機で確認）。字は iPhone・iPad の読み取りで入れる
+if(!TOOLDATA.LOCAL) $('cam').style.display='none';
+// iPhone・iPad では、端末に入れたショートカット（名前は下のとおり。1字でも違うと動かない）を動かすボタンを出す。ショートカットが写して字を読み、#t= でこの画面に戻す
+const SC_NAME='薬品名読み取りURL検索';
+if(/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)){
+  if(!TOOLDATA.LOCAL){ const a=$('scbtn'); a.href='shortcuts://run-shortcut?name='+encodeURIComponent(SC_NAME); a.style.display='block'; } }
+// ホーム画面のボタン（ショートカット）から、読んだ字を受け取る。アドレスの # より後ろは、サーバーに送られない。受け取ったら、すぐアドレスから消す
+(function(){ const m=location.hash.match(/^#t=([\s\S]*)$/); if(!m) return; let t=''; try{ t=decodeURIComponent(m[1]); }catch(e){ t=m[1]; }
+  try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
+  if(t.trim()){ $('q').value=t; $('txt2').click(); } })();
+$('clr').onclick=()=>{ $('q').value=''; $('out').innerHTML=''; $('sug').innerHTML=''; OCI=[]; dropPhotos(); $('ocrmsg').innerHTML=''; $('q').focus(); };
+</script>
+<script>TOOLDATA.load([{n:'kusuri-data.js',v:10},{n:'kinki-data.js',v:2},{n:'chui-data.js',v:3},{n:'surg-data.js',v:2},{n:'class-data.js',v:5},{n:'kampo-num.js',v:1}]);</script>
+</body></html>
