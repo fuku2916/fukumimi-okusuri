@@ -233,7 +233,7 @@ function kounoHtml(r){
     if(e) h+=`<details><summary>効能・効果（添付文書）</summary><div class="why" style="color:var(--ink);line-height:1.7">${esc(KOUNO.t[e[0]]).replace(/\n/g,'<br>')}</div><div class="why" style="margin-top:6px">「${esc(m[0])}」の効能です。添付文書の「効能又は効果」の文のままです（${esc(e[1])}、${esc(e[2])}改訂。PMDA の一括ダウンロード ${esc(KOUNO.date)}版）。長い文は、先頭だけを出しています。規格（mg など）や会社によって、ちがうことがあります。</div></details>`; }
   h+=`<details class="yh" data-yj="${yj}" data-nm="${esc(m[0])}"><summary>用法・用量（添付文書）</summary><div class="yhb">読みこんでいます…</div></details>`;
   const btn='display:inline-block;background:var(--bg);border-radius:12px;padding:8px 12px;margin:4px 6px 0 0;text-decoration:none;color:var(--ink);font-weight:700';
-  h+=`<div class="why" style="margin-top:8px">📄 添付文書を見る（PMDA のサイトが開きます）<br><span style="font-size:13px">見おわったら、画面の左上の「＜」（または「完了」）で、この画面に戻れます。</span><br>${list.map(x=>`<a href="https://www.pmda.go.jp/PmdaSearch/rdSearch/02/${x[1]}?user=1" style="${btn}">${esc(x[0])}</a>`).join('')}</div>`;
+  h+=`<div class="why" style="margin-top:8px">📄 添付文書を見る（PMDA のサイトが開きます）<br><span style="font-size:13px">見おわったら、画面の<b>下の左はし</b>にある「←」（Safari では「＜」）で、この画面に戻れます。PDF が別のタブで開いたときは、そのタブを閉じてください。</span><br>${list.map(x=>`<a href="https://www.pmda.go.jp/PmdaSearch/rdSearch/02/${x[1]}?user=1" style="${btn}">${esc(x[0])}</a>`).join('')}</div>`;
   return h; }
 // 用法・用量：開いたときにだけ、データを読む（大きいので、はじめには読まない）
 let YH_WAIT=null;
