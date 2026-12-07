@@ -101,11 +101,12 @@ document.getElementById('pmdalog').textContent=j(x.d)+'に、PMDA のデータ�
     <button class="ab" id="cam">📷 写真撮影</button>
     <a class="ab" id="scbtn" href="#" style="display:none">📷 写真撮影</a>
     <button class="ab" id="scr" style="display:none">🖥 画面撮影</button>
+    <button class="ab" id="paste" style="display:none">📋 貼り付けて抽出</button>
     <button class="ab" id="txt2">薬品名抽出</button>
     <button class="ab go" id="go">調べる</button>
   </div>
   <div class="acts2"><button class="ab clr" id="clr">消す</button><span>写真は、残しません。</span></div>
-  <details class="note" id="scrhelp" style="margin-top:6px;display:none"><summary>パソコンで、画面を写して読む方法</summary>①「画面撮影」を押します。②「ウィンドウ」を選び、お薬が出ている画面（マイナ保険証の PDF など）を選んで、「共有」を押します。③ 読めたお薬が、下にならびます。④ PDF を次のページにして、「もう1枚写す」を押します。何枚でも写せます。⑤ 終わったら、「確定して調べる」を押します。写した絵は、このパソコンの中だけで読みます。どこにも送りません。確定すると捨てます。</details>
+  <details class="note" id="scrhelp" style="margin-top:6px;display:none" open><summary>パソコンで、電子カルテの PDF からお薬を入れる方法</summary>① PDF の上で、お薬の名前のところを、マウスでなぞって選びます（青くなります）。② Ctrl＋C を押して、コピーします。③ この画面の「貼り付けて抽出」を押します。読めたお薬が、下にならびます。④ 次のページも、同じようにします。お薬は、足されていきます。⑤ 終わったら、「確定して調べる」を押します。はじめて押したときに、「クリップボードを見てもよいですか」と聞かれたら、「許可」を押します。</details>
   <details class="note" id="iphelp" style="margin-top:6px"><summary>iPhone・iPad で、カメラから文字を入れる方法</summary>上の入力欄を、長く押します。「テキストをスキャン」を押します。カメラを手帳や画面に向けて、「入力」を押します。そのあと、「薬品名抽出」を押します。写真は、残りません。</details>
   <input type="file" id="camf" accept="image/*" capture="environment" hidden>
   <div id="ocrprog" aria-live="polite"></div>
@@ -672,7 +673,7 @@ function drawChk(note){
     ${d.open?`<div class="occ">${d.cands.filter(c=>c!==d.name).map(c=>`<button data-act="pick" data-c="${esc(c)}">${esc(c)}</button>`).join('')||'<span class="why">ほかの候補は、ありません。</span>'}
       <div class="occ ocs" style="flex-basis:100%"></div><div class="ocrow" style="margin-top:6px"><input type="text" class="ocq" placeholder="名前を打って探す（候補は、上に出ます）" autocapitalize="off" autocomplete="off"><button data-act="fix">打った字のまま入れる</button></div></div>`:''}</div>`).join('');
   h+=`<div class="occ ocs" id="ocadds" style="margin-top:10px"></div><div class="ocrow" style="margin-top:6px"><input type="text" id="ocadd" class="ocq" placeholder="足りないお薬を、打って探す" autocapitalize="off" autocomplete="off"><button data-act="add">打った字のまま足す</button></div>
-    <div class="ocrow" style="margin-top:10px"><button data-act="more">もう1枚写す</button><button data-act="cancel">やめる</button></div>
+    <div class="ocrow" style="margin-top:10px"><button data-act="more">${PCP?'次のページを貼り付ける':'もう1枚写す'}</button><button data-act="cancel">やめる</button></div>
     <button class="big-btn" data-act="ok" style="width:100%;margin-top:10px">確定して調べる（${OCI.length}個）</button></div>`;
   msg.innerHTML=h;
 }
@@ -691,14 +692,14 @@ $('ocrmsg').addEventListener('click',e=>{ const b=e.target.closest('[data-act]')
   else if(act==='fix'){ const v=row.querySelector('input').value.trim(); if(v){ setName(d,v); drawChk(); } }
   else if(act==='addpick'){ const v=b.dataset.c; addItem({read:v,name:v,how:'same',cands:[v]}); drawChk(); }
   else if(act==='add'){ const v=$('ocadd').value.trim(); if(!v) return; const c=candsOf(v,true)||{read:v,name:v,how:'unk',cands:[]}; if(c.how==='near') c.how='same', c.name=v; c.read=v; addItem(c); drawChk(); }
-  else if(act==='more'){ if(SCS) scrShot(); else $('camf').click(); }
+  else if(act==='more'){ if(PCP) $('paste').click(); else if(SCS) scrShot(); else $('camf').click(); }
   else if(act==='cancel'){ scrStop(); OCI=[]; dropPhotos(); drawChk('やめました。写真は、捨てました。'); }
   else if(act==='ok'){ const nu=OCI.filter(x=>x.how==='unk').length; if(nu&&!b.dataset.sure){ drawChk(`赤いものが、${nu}個残っています。直すか、消してください。台帳に無いお薬を、そのまま入れる時は、もう一度「確定して調べる」を押します。`); const nb=$('ocrmsg').querySelector('[data-act=ok]'); nb.dataset.sure='1'; nb.scrollIntoView({block:'center'}); return; } const q=$('q'), cur=q.value.trim(), n=OCI.length; q.value=(cur?cur+'\n':'')+OCI.map(x=>x.name).join('\n'); OCI=[]; dropPhotos(); scrStop();
     $('ocrmsg').innerHTML=`<p class="note">${n}個のお薬を確定しました。写真は、捨てました。</p>`; run(); const o=$('out'); if(o.scrollIntoView) o.scrollIntoView({behavior:'smooth',block:'start'}); } });
 // 本番では、写真から読む機能は出さない（文字を読む部品を、まだ院内に置いていないため）
 // パソコンでは、写真のかわりに、画面を写して読む（2026-12-07 院長の案。マイナ保険証の PDF を、何枚も写せるように）。
 // 写した絵は、このパソコンの中だけで読む。どこにも送らない。共有は、確定・やめる・消す で止める
-let SCS=null, SCV=null, SCBUSY=false;
+let SCS=null, SCV=null, SCBUSY=false, PCP=false;
 function scrStop(){ if(SCS) SCS.getTracks().forEach(t=>t.stop()); if(SCV) SCV.srcObject=null; SCS=SCV=null; }
 async function scrShot(){ if(SCBUSY) return; SCBUSY=true;
   try{
@@ -716,6 +717,10 @@ async function scrShot(){ if(SCBUSY) return; SCBUSY=true;
     try{ await ocrRead(cv,true); }catch(err){ drawChk('読めませんでした（'+(err.message||err)+'）。手で入れてください。'); } finally{ cv.width=cv.height=0; }
   } finally{ SCBUSY=false; } }
 $('scr').addEventListener('click',scrShot);
+// パソコンでは、PDF でコピーした字を、ボタン1つで貼り付けて、お薬の名前だけを拾う（2026-12-07。電子カルテの PDF は字を選べるので、絵から読むより正確）
+function pasteText(t){ const lines=String(t||'').split(/\r?\n+/).map(x=>x.trim()).filter(Boolean); if(!lines.length){ drawChk('コピーした字が、ありません。PDF の上でお薬の名前をなぞって、Ctrl＋C を押してから、もう一度押してください。'); return; }
+  const n=readLines(lines); drawChk(n?'':'コピーした字からは、新しいお薬の名前を拾えませんでした。'); $('ocrmsg').scrollIntoView({block:'start',behavior:'smooth'}); }
+$('paste').addEventListener('click',async()=>{ try{ pasteText(await navigator.clipboard.readText()); }catch(e){ drawChk('貼り付けられませんでした。上の入力欄を押して、Ctrl＋V で貼り付けてから、「薬品名抽出」を押してください。'); $('q').focus(); } });
 $('cam').addEventListener('click',()=>{ $('camf').click(); if(MACOCR===false) ocrWorker().catch(()=>{}); }); // 写しているあいだに、先に用意をはじめる
 // 「薬品名を手入力する」＝上の入力欄に、文字を打てるようにする。「文字列から薬品名だけを抽出する」は、欄に文字があるときだけ出す（2026-12-07 院長の指示）
 $('txt2').addEventListener('click',()=>{ const v=$('q').value, lines=v.split(/\n+/).map(x=>x.trim()).filter(Boolean); if(!lines.length){ drawChk('上の欄に、文字を入れてから押してください。'); return; }
@@ -788,7 +793,7 @@ $('go').onclick=()=>{ $('q').blur(); run(); };   // キーボードをしまっ�
 if(!TOOLDATA.LOCAL) $('cam').style.display='none';
 // パソコン（タッチでない画面）では、「画面撮影」を出す。iPhone・iPad むけの説明は、しまう
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
-if(!IOS&&!/Android/.test(navigator.userAgent)&&navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia){ $('scr').style.display=''; $('scrhelp').style.display=''; $('iphelp').style.display='none'; }
+if(!IOS&&!/Android/.test(navigator.userAgent)&&navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia){ $('scrhelp').style.display=''; $('iphelp').style.display='none'; if(navigator.clipboard&&navigator.clipboard.readText) { $('paste').style.display=''; PCP=true; } } // 「画面撮影」は、実際の画面では字を読めなかったので、出さない（2026-12-07 院長が Windows で確認）
 // iPhone・iPad では、端末に入れたショートカット（名前は下のとおり。1字でも違うと動かない）を動かすボタンを出す。ショートカットが写して字を読み、#t= でこの画面に戻す
 const SC_NAME='薬品名読み取りURL検索';
 if(/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)){
